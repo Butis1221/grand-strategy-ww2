@@ -45,7 +45,7 @@ export class UnitSprite extends Container {
     else this.figure.anchor.set(tex.ox ?? 0.5, tex.oy ?? 0.5);
     /** painted canvases are scaled to a fixed width in map units */
     const fit = (w: number) => this.figure.scale.set(w / tex.width);
-    const tall = !!painted && ['inf', 'mtn', 'para', 'cav'].includes(u.cls);
+    const tall = !!painted && u.cls === 'cav';
     this.base.clear(); this.plate.clear(); this.marks.clear(); this.ring.clear();
     this.medals.removeChildren().forEach(c => c.destroy({ children: true }));
     const ft = this.art.flags.get(u.nation);
@@ -58,7 +58,7 @@ export class UnitSprite extends Container {
       this.base.ellipse(0, 11, 24, 6.5).fill({ color: shade(col, 0.7) }).stroke({ color: 0x15120c, width: 1.4 });
       this.base.ellipse(0, 10, 22, 5.2).fill({ color: col });
       this.base.ellipse(-4, 8.6, 13, 2).fill({ color: 0xffffff, alpha: 0.18 });
-      if (painted) { this.figure.position.set(0, 12); fit(tall ? 50 : 62); }
+      if (painted) { this.figure.position.set(0, 12); fit(tall ? 52 : 62); }
       else { this.figure.position.set(0, 6); this.figure.scale.set(1.15); }
       if (ft) {
         this.flag.texture = ft; this.flag.visible = true;

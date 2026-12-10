@@ -10,12 +10,27 @@
   "guderian",
   "zhukov"
  ],
+ "soldiers": [
+  "PER_cav",
+  "POL_para",
+  "ROM_cav",
+  "SAU_cav",
+  "SPA_cav"
+ ],
  "units": [
   "bf109e",
   "bismarck",
+  "eng_inf_44",
   "ger_inf_39",
   "m4",
+  "pz1",
+  "pz2",
+  "pz38t",
+  "pz3e",
   "pz4h",
+  "sov_guards",
+  "sov_rifle_39",
+  "sov_rifle_42",
   "spitfire1",
   "t34_76"
  ]
