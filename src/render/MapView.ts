@@ -8,6 +8,7 @@ import type { Fx, MoveOpt } from '../game/rules';
 import { cat } from '../game/rules';
 import { landAt } from '../game/state';
 import { audio } from '../audio/audio';
+import { ArtFactory } from './art';
 
 type Lang = 'vi' | 'en';
 interface Tween { t: number; dur: number; update: (k: number) => void; done?: () => void; resolve?: () => void }
@@ -41,6 +42,8 @@ export class MapView {
   private seaG = new Map<string, Graphics>();
   private unitSprites = new Map<number, UnitSprite>();
   private cityLabels: Text[] = [];
+  private cityNodes: Container[] = [];
+  art!: ArtFactory;
   private tweens: Tween[] = [];
   private ocean!: TilingSprite;
   private vignette!: Sprite;
@@ -66,7 +69,9 @@ export class MapView {
     this.app.stage.addChild(this.world);
     this.hatch = new FillPattern({ texture: hatchTexture(), repetition: 'repeat' });
     this.glow = glowTexture();
+    this.art = new ArtFactory(this.app.renderer);
     this.buildStatic();
+    void this.art.loadImages().then(() => { if (this.g && !this.destroyed) this.syncUnits(this.g); });
     this.setupInput();
     this.vignette = new Sprite(vignetteTexture());
     this.vignette.eventMode = 'none';
@@ -148,7 +153,7 @@ export class MapView {
       let placed = 0;
       for (let k = 0; k < n * 8 && placed < n; k++) {
         const x = minx + rnd() * (maxx - minx), y = miny + rnd() * (maxy - miny);
-        if (!pointInRing(x, y, ring) || Math.hypot(x - p.x, y - p.y) < 18) continue;
+        if (!pointInRing(x, y, ring) || Math.hypot(x - p.x, y - p.y) < (p.city || p.capital ? 42 : 26)) continue;
         const s = new Sprite(tex);
         s.anchor.set(0.5); s.position.set(x, y); s.scale.set(0.8 + rnd() * 0.5);
         s.tint = 0x2a2a20; s.alpha = p.terrain === 'D' ? 0.3 : 0.26;
@@ -161,21 +166,32 @@ export class MapView {
     L.paper.alpha = 0.32;
     L.paper.eventMode = 'none';
 
-    // city markers
+    // cities drawn as small skylines: capitals with a palace, cities with a church, factories and harbours
     for (const id of LAND) {
       const p = P[id];
-      if (!(p.city || p.capital)) continue;
-      const m = new Graphics();
-      if (p.capital) {
-        const pts: number[] = [];
-        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 2.6 : 6; pts.push(p.x + r * Math.cos(a), p.y - 20 + r * Math.sin(a)); }
-        m.poly(pts).fill({ color: 0xffe08a }).stroke({ color: 0x3a2a08, width: 1 });
-      } else m.circle(p.x, p.y - 20, 2.8).fill({ color: 0xfaf3df }).stroke({ color: 0x2a2418, width: 1 });
-      this.L.cities.addChild(m);
-      const t = new Text({ text: p.name, style: { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: p.capital ? 12 : 10.5, fontWeight: p.capital ? '700' : '500', fill: 0xfdf8ea, stroke: { color: 0x1d1a14, width: 3 } } });
-      t.anchor.set(0.5, 1); t.position.set(p.x, p.y - 25); t.resolution = 2;
-      this.cityLabels.push(t);
-      this.L.cities.addChild(t);
+      const big = p.city || p.capital;
+      const ind = (p.ind ?? 0) >= 3;
+      if (!big && !ind) continue;
+      const node = new Container();
+      node.position.set(p.x, p.y - 2);
+      const add = (kind: 'capital' | 'city' | 'industry' | 'port', x: number, y: number, sc = 1) => {
+        const tex = this.art.city(kind) as Texture & { ox?: number; oy?: number };
+        const sp = new Sprite(tex);
+        sp.anchor.set(tex.ox ?? 0.5, tex.oy ?? 1);
+        sp.position.set(x, y); sp.scale.set(sc);
+        node.addChild(sp);
+      };
+      if (big) add(p.capital ? 'capital' : 'city', 0, 0, p.capital ? 1 : 0.9);
+      if (ind) add('industry', big ? -30 : 0, 2, 0.85);
+      if (big && p.port) add('port', 30, 2, 0.8);
+      if (big) {
+        const t = new Text({ text: p.name, style: { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: p.capital ? 13 : 11, fontWeight: p.capital ? '700' : '600', fill: p.capital ? 0xffe9a8 : 0xfdf8ea, stroke: { color: 0x1d1a14, width: 3.5 } } });
+        t.anchor.set(0.5, 1); t.position.set(0, p.capital ? -40 : -33); t.resolution = 2;
+        this.cityLabels.push(t);
+        node.addChild(t);
+      }
+      this.cityNodes.push(node);
+      this.L.cities.addChild(node);
     }
 
     for (const k of ['sea', 'seaLines', 'seaLabels', 'coast', 'neutral', 'land', 'occupied', 'terrain', 'paper', 'borders', 'nationBorders', 'highlight', 'hover', 'select', 'cities', 'labels', 'units', 'fx'] as const) {
@@ -263,11 +279,13 @@ export class MapView {
     // zoom-dependent detail
     const z = this.zoom;
     this.L.seaLabels.alpha = z < 0.45 ? 0 : Math.min(1, (z - 0.45) * 4);
-    this.L.cities.alpha = z < 0.5 ? 0 : Math.min(1, (z - 0.5) * 4);
+    this.L.cities.alpha = z < 0.42 ? 0 : Math.min(1, (z - 0.42) * 4);
     this.L.labels.alpha = z > 1.4 ? 0.25 : z > 0.9 ? 0.55 : 0.85;
     this.L.terrain.alpha = z < 0.35 ? 0.5 : 1;
-    const us = Math.max(0.6, Math.min(2.6, 0.92 / Math.pow(z, 0.7)));
-    for (const s of this.unitSprites.values()) s.scale.set(us);
+    const us = Math.max(0.75, Math.min(2.4, 1.25 / Math.pow(z, 0.5)));
+    const full = z >= 0.75;
+    for (const s of this.unitSprites.values()) { s.scale.set(us); s.setDetail(full); }
+    for (const c of this.cityNodes) c.scale.set(us);
     // selection pulse
     this.selectPulse += dt / 1000;
     this.L.select.alpha = 0.65 + Math.sin(this.selectPulse * 5) * 0.3;
@@ -358,7 +376,7 @@ export class MapView {
     for (const u of Object.values(g.units)) {
       alive.add(u.id);
       let s = this.unitSprites.get(u.id);
-      if (!s) { s = new UnitSprite(u); this.unitSprites.set(u.id, s); this.L.units.addChild(s); }
+      if (!s) { s = new UnitSprite(u, this.art); this.unitSprites.set(u.id, s); this.L.units.addChild(s); }
       else s.draw(u);
       const pos = this.unitPos(g, u.id);
       s.position.set(pos.x, pos.y);
@@ -380,7 +398,7 @@ export class MapView {
       const i = ships.indexOf(id);
       return { x: p.x + ((i % 3) - 1) * 46, y: p.y + Math.floor(i / 3) * 24 };
     }
-    if (c === 'air') return { x: p.x + 24, y: p.y - 22 };
+    if (c === 'air') return { x: p.x + 44, y: p.y + 4 };
     if (c === 'naval') {
       const z = p.adj.find(a => P[a].kind === 'sea');
       const zp = z ? P[z] : p;
@@ -389,7 +407,7 @@ export class MapView {
       const i = ships.indexOf(id);
       return { x: p.x + (dx / d) * 30 + i * 6, y: p.y + (dy / d) * 30 + i * 7 };
     }
-    return { x: p.x, y: p.y + 4 };
+    return { x: p.x, y: p.y + 18 };
   }
 
   setSelectedUnit(id: number | null) {
@@ -536,7 +554,7 @@ export class MapView {
       case 'spawn': {
         const u = g.units[f.unit];
         if (!u || this.unitSprites.has(f.unit)) return;
-        const s = new UnitSprite(u);
+        const s = new UnitSprite(u, this.art);
         this.unitSprites.set(u.id, s);
         this.L.units.addChild(s);
         const pos = this.unitPos(g, u.id);
