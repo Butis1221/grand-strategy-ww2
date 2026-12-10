@@ -47,7 +47,7 @@ The goal is a **premium painted-miniature look**: think high-end tabletop miniat
 
 - **Camera.** Three-quarter view from about **30° above**, the subject **facing RIGHT**: the front of the tank, the nose of the plane and the bow of the ship point right. Same angle for every vehicle, gun and soldier. The game mirrors sprites when units move left.
 - **Light.** Key light from the **top-left**, soft warm fill, a subtle rim light on the right edge to separate from the map.
-- **Outline.** A thin dark outline (about 3 px at 512 px canvas, colour #1c1a16 at 70% opacity) around the whole silhouette. Units render at only **48–90 px on screen**, so the silhouette must read instantly. Slightly exaggerate key identifying features, such as a long gun barrel, turret shape, gull wings or funnel count, without becoming cartoonish.
+- **Outline.** Do **not** paint an outline; the import script adds a thin dark outline automatically. Units render at only **48–90 px on screen**, so the silhouette must still read instantly. Slightly exaggerate key identifying features, such as a long gun barrel, turret shape, gull wings or funnel count, without becoming cartoonish.
 - **Proportions.** Realistic, true to the real vehicle; no chibi/super-deformed style.
 - **Colour.** Historically correct paint for the nation and year in `notes`, slightly richer saturation than real life, never neon. Add light weathering (dust, mud on tracks, exhaust staining) but keep it clean at small size.
 - **No ground, no base, no cast shadow, no background.** The game adds its own base, shadow, flag and strength plate.
@@ -68,7 +68,7 @@ The goal is a **premium painted-miniature look**: think high-end tabletop miniat
 |---|---|---|
 | Land vehicles (`ltank`, `mtank`, `htank`, `td`, `mot`, `mech`) | One vehicle of the exact model named. `mot` = a truck carrying infantry; `mech` = the half-track or APC named | Ground contact (bottom of tracks or wheels) on the line **y = 448**, centred at x = 256. Max width 470 px |
 | Guns (`art`, `rocket`, `aa`) | The named gun with 1–2 crew (crew optional for rockets/AA) | Same ground line y = 448 |
-| Infantry-type (`inf`, `mtn`, `para`) | **3 soldiers** in a tight staggered group (back, middle, front). The front one is largest, advancing to the right with the period rifle or SMG. Uniform, helmet and webbing of the nation and year | Feet on y = 448 |
+| Infantry-type (`inf`, `mtn`, `para`) | **3 soldiers** in a tight staggered group (back, middle, front). The front one is largest, advancing to the right with the period rifle or SMG. Uniform, helmet and webbing of the nation and year | Feet on y = 448; heads no higher than y = 120 |
 | Cavalry (`cav`) | 1 rider at a trot (optionally a 2nd behind), facing right | Hooves on y = 448 |
 | Aircraft (`fighter`, `tac`, `med`, `strat`) | The named aircraft in flight, three-quarter view **from above**, nose pointing right and slightly up (about 10°), propellers as motion blur discs | Centre of the aircraft at the canvas centre (256, 256). Wingspan max 470 px |
 | Ships (`dd`, `ss`, `cl`, `ca`, `bb`, `cv`) | The named ship or class, three-quarter side view, bow to the right, a small bow wave. Submarines surfaced, deck awash. Carriers with 2–3 aircraft on deck | Waterline on **y = 400**; the hull may extend to x = 20–492 |
@@ -139,7 +139,7 @@ Painted brass or gold icons on a transparent background, readable at 24 px, cons
 ## 5. Quality checklist (check every file)
 
 - [ ] Exact file name and canvas size as in the checklist; transparent PNG where required.
-- [ ] Faces right, 30° three-quarter view, light from the top-left, thin dark outline.
+- [ ] Faces right, 30° three-quarter view, light from the top-left, no painted outline.
 - [ ] Anchor respected: ground line y = 448 for land units, waterline y = 400 for ships, centre for aircraft, ground line y = 352 for cities, eyes at y ≈ 250 for portraits.
 - [ ] The model, uniform and camouflage match the subject and year; nothing anachronistic (e.g. no Tiger in 1939 colours, no StG 44 in 1940).
 - [ ] No national insignia on vehicles, aircraft or ships; no Nazi or fascist symbols anywhere; no text or watermark.

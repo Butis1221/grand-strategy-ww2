@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import type { Unit } from '../game/types';
 import { CLASSES } from '../data/classes';
 import { NATION_BY_ID } from '../data/nations';
-import { type ArtFactory, shade } from './art';
+import { type ArtFactory, shade, ART_ANCHOR } from './art';
 
 type AnchoredTexture = Texture & { ox?: number; oy?: number };
 
@@ -38,9 +38,14 @@ export class UnitSprite extends Container {
 
   draw(u: Unit) {
     const col = NATION_BY_ID[u.nation]?.color ?? 0x777777;
-    const tex = this.art.unit(u.cls, u.nation, this.cat) as AnchoredTexture;
+    const painted = this.art.unitImage(u);
+    const tex = (painted ?? this.art.unit(u.cls, u.nation, this.cat)) as AnchoredTexture;
     this.figure.texture = tex;
-    this.figure.anchor.set(tex.ox ?? 0.5, tex.oy ?? 0.5);
+    if (painted) this.figure.anchor.set(0.5, ART_ANCHOR[this.cat]);
+    else this.figure.anchor.set(tex.ox ?? 0.5, tex.oy ?? 0.5);
+    /** painted canvases are scaled to a fixed width in map units */
+    const fit = (w: number) => this.figure.scale.set(w / tex.width);
+    const tall = !!painted && ['inf', 'mtn', 'para', 'cav'].includes(u.cls);
     this.base.clear(); this.plate.clear(); this.marks.clear(); this.ring.clear();
     this.medals.removeChildren().forEach(c => c.destroy({ children: true }));
     const ft = this.art.flags.get(u.nation);
@@ -53,8 +58,8 @@ export class UnitSprite extends Container {
       this.base.ellipse(0, 11, 24, 6.5).fill({ color: shade(col, 0.7) }).stroke({ color: 0x15120c, width: 1.4 });
       this.base.ellipse(0, 10, 22, 5.2).fill({ color: col });
       this.base.ellipse(-4, 8.6, 13, 2).fill({ color: 0xffffff, alpha: 0.18 });
-      this.figure.position.set(0, 6);
-      this.figure.scale.set(1.15);
+      if (painted) { this.figure.position.set(0, 12); fit(tall ? 50 : 62); }
+      else { this.figure.position.set(0, 6); this.figure.scale.set(1.15); }
       if (ft) {
         this.flag.texture = ft; this.flag.visible = true;
         this.flag.width = 13; this.flag.height = 8.6; this.flag.position.set(-26, -22);
@@ -64,13 +69,14 @@ export class UnitSprite extends Container {
     } else if (this.cat === 'air') {
       this.base.ellipse(6, 16, 18, 5).fill({ color: 0x000000, alpha: 0.28 }); // shadow on the ground
       this.base.circle(0, 0, 21).fill({ color: col, alpha: 0.22 }).stroke({ color: shade(col, 1.2), width: 1.2, alpha: 0.7 });
-      this.figure.position.set(0, -1);
-      this.figure.scale.set(0.95);
+      if (painted) { this.figure.position.set(0, -1); fit(60); }
+      else { this.figure.position.set(0, -1); this.figure.scale.set(0.95); }
       plateY = 25;
     } else {
       this.base.ellipse(0, 9, 32, 5).fill({ color: 0xbfe2ff, alpha: 0.25 }); // wake
       this.base.moveTo(28, 8).quadraticCurveTo(36, 10, 40, 6).stroke({ color: 0xffffff, width: 1, alpha: 0.5 });
-      this.figure.position.set(0, 4);
+      if (painted) { this.figure.position.set(0, 9); fit(80); }
+      else { this.figure.position.set(0, 4); this.figure.scale.set(1); }
       plateY = 17;
     }
 
@@ -95,7 +101,7 @@ export class UnitSprite extends Container {
     }
 
     // leaders are always visible on the map
-    const top = this.cat === 'air' ? -24 : -26;
+    const top = this.cat === 'air' ? -24 : tall ? -31 : -26;
     if (u.general) this.medal(u.general, u.hero ? -10 : 0, top - 2, 13.5, 0xf2c94c);
     if (u.hero) this.medal(u.hero, u.general ? 15 : 0, top + (u.general ? 3 : 0), u.general ? 9.5 : 11.5, 0xd9dde6);
     if (this.selected) this.drawRing();

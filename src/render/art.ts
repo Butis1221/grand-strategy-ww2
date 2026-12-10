@@ -1,5 +1,7 @@
-import { Container, Graphics, Texture, type Renderer } from 'pixi.js';
-import type { UnitClass } from '../game/types';
+import { Assets, Container, Graphics, Texture, type Renderer } from 'pixi.js';
+import type { Unit, UnitClass } from '../game/types';
+import { EQUIP_BY_ID } from '../data/equipment';
+import { hasArt, artUrl, artIds, type ArtGroup } from '../art/assets';
 import { NATION_BY_ID } from '../data/nations';
 import { GENERALS } from '../data/generals';
 import { portraitSvg } from '../art/portrait';
@@ -257,11 +259,72 @@ export function drawCity(g: Graphics, kind: CityKind) {
 }
 
 // ---------------------------------------------------------------- texture factory
+/** Architectural style of a province's towns, by its 1938 owner. */
+const REGION_OF: Record<string, string> = {
+  FRA: 'western', VIC: 'western', BEL: 'western', LUX: 'western', SWI: 'western',
+  ENG: 'british', IRE: 'british',
+  GER: 'germanic', HOL: 'germanic',
+  SWE: 'nordic', NOR: 'nordic', DEN: 'nordic', FIN: 'nordic', ICE: 'nordic', EST: 'nordic', LAT: 'nordic', LIT: 'nordic',
+  POL: 'central', SLO: 'central', HUN: 'central',
+  SOV: 'russian',
+  ITA: 'mediterranean', SPA: 'mediterranean', POR: 'mediterranean', GRE: 'mediterranean',
+  ROM: 'balkan', BUL: 'balkan', YUG: 'balkan', CRO: 'balkan', ALB: 'balkan',
+  TUR: 'middle_east', IRQ: 'middle_east', PER: 'middle_east', SAU: 'middle_east',
+};
+export function cityRegion(owner: string | null | undefined, lat: number, lon: number) {
+  if (owner && REGION_OF[owner]) return REGION_OF[owner];
+  if (lat < 38 && lon > 26) return 'middle_east';
+  if (lat < 43) return 'mediterranean';
+  return 'western';
+}
+const SOLDIER_CLS = new Set<UnitClass>(['inf', 'mtn', 'para', 'cav']);
+/** Where the painted art places the ground / waterline (fraction of canvas height). */
+export const ART_ANCHOR = { land: 448 / 512, air: 0.5, naval: 400 / 512, city: 352 / 384 };
+
 export class ArtFactory {
   private cache = new Map<string, Texture>();
   portraits = new Map<string, Texture>();
   flags = new Map<string, Texture>();
+  private imgs = new Map<string, Texture>();
+  private loading = new Set<string>();
+  private pending?: number;
+  /** called (debounced) whenever newly loaded painted art should replace code-drawn art */
+  onArt?: () => void;
   constructor(private renderer: Renderer) {}
+
+  /** Painted texture if loaded; otherwise starts loading it and returns undefined. */
+  image(group: ArtGroup, id: string): Texture | undefined {
+    if (!hasArt(group, id)) return undefined;
+    const key = `${group}/${id}`;
+    const t = this.imgs.get(key);
+    if (t || this.loading.has(key)) return t;
+    this.loading.add(key);
+    Assets.load<Texture>({ src: artUrl(group, id), data: { autoGenerateMipmaps: true, scaleMode: 'linear' } })
+      .then(tex => {
+        this.imgs.set(key, tex);
+        if (this.pending === undefined) this.pending = window.setTimeout(() => { this.pending = undefined; this.onArt?.(); }, 100);
+      })
+      .catch(() => undefined);
+    return undefined;
+  }
+  /** Painted sprite for a unit: nation-specific soldiers, then the equipment model, then the generic class. */
+  unitImage(u: Unit): Texture | undefined {
+    const eq = EQUIP_BY_ID[u.equip];
+    const keys: [ArtGroup, string][] = [];
+    if (SOLDIER_CLS.has(u.cls) && (!eq || eq.nations.length > 1)) keys.push(['soldiers', `${u.nation}_${u.cls}`]);
+    keys.push(['units', u.equip], ['generic', u.cls]);
+    for (const [g, id] of keys) if (hasArt(g, id)) return this.image(g, id);
+    return undefined;
+  }
+  /** Painted town: the province landmark, else the region's style, else another region's (same kind). */
+  cityImage(kind: CityKind, region: string, prov?: string): { tex?: Texture; wanted: boolean } {
+    if (prov && (kind === 'capital' || kind === 'city') && hasArt('landmarks', prov)) return { tex: this.image('landmarks', prov), wanted: true };
+    const id = `${region}_${kind}`;
+    if (hasArt('cities', id)) return { tex: this.image('cities', id), wanted: true };
+    const other = artIds('cities').find(x => x.endsWith(`_${kind}`));
+    if (other) return { tex: this.image('cities', other), wanted: true };
+    return { wanted: false };
+  }
 
   private bake(key: string, draw: (g: Graphics) => void, pad = 4) {
     let t = this.cache.get(key);
@@ -292,14 +355,20 @@ export class ArtFactory {
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
     const jobs: Promise<void>[] = [];
+    const toUrl = (url: string) => new Promise<HTMLImageElement>((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img); img.onerror = rej; img.src = url;
+    });
     for (const gd of GENERALS) {
-      jobs.push(toImg(portraitSvg(gd)).then(img => {
-        const S = 96;
+      const painted = hasArt('portraits', gd.id);
+      jobs.push((painted ? toUrl(artUrl('portraits', gd.id)) : toImg(portraitSvg(gd))).then(img => {
+        const S = 112;
         const c = document.createElement('canvas'); c.width = S; c.height = S;
         const ctx = c.getContext('2d')!;
         ctx.save(); ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 1, 0, Math.PI * 2); ctx.clip();
-        // crop the head and shoulders
-        ctx.drawImage(img, 10, 18, 100, 100, 0, 0, S, S);
+        // crop the head and shoulders (painted: 256x320, face around (128,125))
+        if (painted) ctx.drawImage(img, 33, 30, 190, 190, 0, 0, S, S);
+        else ctx.drawImage(img, 10, 18, 100, 100, 0, 0, S, S);
         ctx.restore();
         this.portraits.set(gd.id, Texture.from(c));
       }).catch(() => undefined));

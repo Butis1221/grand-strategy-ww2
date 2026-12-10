@@ -8,7 +8,7 @@ import type { Fx, MoveOpt } from '../game/rules';
 import { cat } from '../game/rules';
 import { landAt } from '../game/state';
 import { audio } from '../audio/audio';
-import { ArtFactory } from './art';
+import { ArtFactory, ART_ANCHOR, cityRegion } from './art';
 
 type Lang = 'vi' | 'en';
 interface Tween { t: number; dur: number; update: (k: number) => void; done?: () => void; resolve?: () => void }
@@ -70,6 +70,7 @@ export class MapView {
     this.hatch = new FillPattern({ texture: hatchTexture(), repetition: 'repeat' });
     this.glow = glowTexture();
     this.art = new ArtFactory(this.app.renderer);
+    this.art.onArt = () => this.refreshArt();
     this.buildStatic();
     void this.art.loadImages().then(() => { if (this.g && !this.destroyed) this.syncUnits(this.g); });
     this.setupInput();
@@ -166,33 +167,7 @@ export class MapView {
     L.paper.alpha = 0.32;
     L.paper.eventMode = 'none';
 
-    // cities drawn as small skylines: capitals with a palace, cities with a church, factories and harbours
-    for (const id of LAND) {
-      const p = P[id];
-      const big = p.city || p.capital;
-      const ind = (p.ind ?? 0) >= 3;
-      if (!big && !ind) continue;
-      const node = new Container();
-      node.position.set(p.x, p.y - 2);
-      const add = (kind: 'capital' | 'city' | 'industry' | 'port', x: number, y: number, sc = 1) => {
-        const tex = this.art.city(kind) as Texture & { ox?: number; oy?: number };
-        const sp = new Sprite(tex);
-        sp.anchor.set(tex.ox ?? 0.5, tex.oy ?? 1);
-        sp.position.set(x, y); sp.scale.set(sc);
-        node.addChild(sp);
-      };
-      if (big) add(p.capital ? 'capital' : 'city', 0, 0, p.capital ? 1 : 0.9);
-      if (ind) add('industry', big ? -30 : 0, 2, 0.85);
-      if (big && p.port) add('port', 30, 2, 0.8);
-      if (big) {
-        const t = new Text({ text: p.name, style: { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: p.capital ? 13 : 11, fontWeight: p.capital ? '700' : '600', fill: p.capital ? 0xffe9a8 : 0xfdf8ea, stroke: { color: 0x1d1a14, width: 3.5 } } });
-        t.anchor.set(0.5, 1); t.position.set(0, p.capital ? -40 : -33); t.resolution = 2;
-        this.cityLabels.push(t);
-        node.addChild(t);
-      }
-      this.cityNodes.push(node);
-      this.L.cities.addChild(node);
-    }
+    this.buildCities();
 
     for (const k of ['sea', 'seaLines', 'seaLabels', 'coast', 'neutral', 'land', 'occupied', 'terrain', 'paper', 'borders', 'nationBorders', 'highlight', 'hover', 'select', 'cities', 'labels', 'units', 'fx'] as const) {
       const obj = L[k];
@@ -369,6 +344,62 @@ export class MapView {
       // nudge the label off the nearest unit cluster
       this.L.labels.addChild(t);
     }
+  }
+
+  /** Towns: painted landmarks / regional skylines when the art pack has them, code-drawn otherwise. */
+  private buildCities() {
+    for (const n of this.cityNodes) n.destroy({ children: true });
+    this.cityNodes = []; this.cityLabels = [];
+    type Kind = 'capital' | 'city' | 'industry' | 'port';
+    for (const id of LAND) {
+      const p = P[id];
+      const big = p.city || p.capital;
+      const ind = (p.ind ?? 0) >= 3;
+      if (!big && !ind) continue;
+      const node = new Container();
+      node.position.set(p.x, p.y - 2);
+      const region = cityRegion(p.owner, p.lat, p.lon);
+      let top = 0;
+      const add = (kind: Kind, x: number, y: number, sc = 1) => {
+        const art = this.art.cityImage(kind, region, id);
+        let sp: Sprite;
+        if (art.tex) {
+          // painted town: 512x384 canvas, ground line at 352
+          sp = new Sprite(art.tex);
+          sp.anchor.set(0.5, ART_ANCHOR.city);
+          const w = 84 * sc;
+          sp.scale.set(w / art.tex.width);
+          top = Math.min(top, y - w * 0.62);
+        } else {
+          const tex = this.art.city(kind) as Texture & { ox?: number; oy?: number };
+          sp = new Sprite(tex);
+          sp.anchor.set(tex.ox ?? 0.5, tex.oy ?? 1);
+          sp.scale.set(sc);
+          top = Math.min(top, y - (kind === 'capital' ? 38 : 31) * sc);
+        }
+        sp.position.set(x, y);
+        node.addChildAt(sp, 0);
+      };
+      if (big && p.port) add('port', 30, 2, 0.75);
+      if (ind) add('industry', big ? -30 : 0, 2, big ? 0.75 : 0.85);
+      if (big) add(p.capital ? 'capital' : 'city', 0, 0, p.capital ? 1 : 0.85);
+      if (big) {
+        const t = new Text({ text: p.name, style: { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: p.capital ? 13 : 11, fontWeight: p.capital ? '700' : '600', fill: p.capital ? 0xffe9a8 : 0xfdf8ea, stroke: { color: 0x1d1a14, width: 3.5 } } });
+        t.anchor.set(0.5, 1); t.position.set(0, top - 2); t.resolution = 2;
+        this.cityLabels.push(t);
+        node.addChild(t);
+      }
+      this.cityNodes.push(node);
+      this.L.cities.addChild(node);
+    }
+  }
+
+  /** New painted textures arrived: rebuild towns and redraw unit figures in place. */
+  private refreshArt() {
+    if (this.destroyed) return;
+    this.buildCities();
+    const g = this.g;
+    if (g) for (const [id, s] of this.unitSprites) { const u = g.units[id]; if (u) s.draw(u); }
   }
 
   syncUnits(g: GameState) {

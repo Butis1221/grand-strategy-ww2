@@ -1,0 +1,22 @@
+{
+ "cities": [
+  "germanic_capital",
+  "russian_industry"
+ ],
+ "landmarks": [
+  "paris"
+ ],
+ "portraits": [
+  "guderian",
+  "zhukov"
+ ],
+ "units": [
+  "bf109e",
+  "bismarck",
+  "ger_inf_39",
+  "m4",
+  "pz4h",
+  "spitfire1",
+  "t34_76"
+ ]
+}

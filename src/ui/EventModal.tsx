@@ -4,6 +4,7 @@ import { EVENT_BY_ID, type EventDef } from '../data/events';
 import { t, tx, fmtDate } from '../i18n';
 import { P } from '../game/map';
 import { audio } from '../audio/audio';
+import { hasArt, artUrl } from '../art/assets';
 
 /** Simple engraved-style illustrations for each kind of event. */
 function Illustration({ kind }: { kind: EventDef['kind'] }) {
@@ -43,7 +44,7 @@ export function EventModal() {
           <b>{lang === 'vi' ? 'THỜI SỰ CHIẾN TRANH' : 'THE WAR GAZETTE'}</b>
           <span>{tx(KIND[e.kind], lang)}</span>
         </div>
-        <Illustration kind={e.kind} />
+        {hasArt('events', e.id) ? <img className="ev-art" src={artUrl('events', e.id)} alt="" /> : <Illustration kind={e.kind} />}
         <h2 className="np-title">{tx(e.title, lang)}</h2>
         <p className="np-text">{tx(e.text, lang)}</p>
         <div className="np-actions">
