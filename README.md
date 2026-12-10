@@ -1,0 +1,66 @@
+# Đại Chiến Lược: Thế Chiến II · Grand Strategy: World War II
+
+Turn-based WWII grand strategy for the browser, inspired by mobile games like *World Conqueror 4*: Europe, North Africa and the Middle East from **1 September 1939** to **1945**, one week per turn.
+
+*Trò chơi chiến thuật theo lượt về Thế chiến II trên trình duyệt: châu Âu, Bắc Phi và Trung Đông từ 1/9/1939, mỗi lượt một tuần. Giao diện tiếng Việt và tiếng Anh.*
+
+## Features
+
+- **Historical map**: 554 land provinces and 43 sea zones. Borders follow the 1938–39 frontiers (Polish Corridor, East Prussia, Slovakia, Carpatho-Ukraine under Hungary, Memel, Italian Albania…) with Natural Earth coastlines. Each province is a real city with its period name and today's name.
+- **Historical events (87)** on their real dates: the Molotov–Ribbentrop pact, Fall Weiss, the Soviet invasion and partition of Poland, the Winter War, Weserübung, Fall Gelb and Sedan, Dunkirk, the fall of France and Vichy, Mers-el-Kébir, the Baltic annexations, Bessarabia, the Vienna Award, Taranto, Compass, the Afrika Korps, Yugoslavia and Greece, Iraq and Syria, Barbarossa, Moscow, Pearl Harbor, Torch and Case Anton, Stalingrad, Kursk, Husky and the Italian armistice, D-Day, Bagration, Warsaw, Dragoon, Romania and Bulgaria changing sides, the Bulge, Berlin… When an event is your nation's decision (declare war, sign an armistice) you choose.
+- **Equipment (200+ types)** with real specifications: crew, weight, armour, gun, speed and production numbers. Combat uses armour thickness against gun penetration, so a Matilda II shrugs off 37 mm guns in 1940 and a Tiger outguns a T-34 in 1943.
+- **Commanders and heroes (160)**: Guderian, Rommel, Manstein, Zhukov, Rokossovsky, Montgomery, Patton, de Gaulle, Mannerheim, Anders, Maczek… plus aces, snipers and tank aces (Hartmann, Pokryshkin, Häyhä, Pavlichenko, Kolobanov, Carius, Bader). Each has ratings, traits and a short biography, and serves only during their real career.
+- **Rules**: land, air and naval units; terrain and fortifications (Maginot, Westwall, Mannerheim Line, Atlantic Wall, Gustav Line); supply and encirclement; Russian winter; rail and sea transport; fighter interception and flak; strategic bombing; governments in exile; liberation.
+- **AI** for all 30+ nations.
+- **Presentation**: WebGL map with terrain glyphs, coastal glow, occupation hatching and nation labels; animated combat; newspaper-style event screens; generated portraits and flags; synthesised music and sound effects.
+
+## Play
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static site in dist/
+```
+
+Click your unit, then a **green** province to march, **blue** for rail/sea transport, **red** to attack. Use **Production** to buy units and **Commanders** to assign leaders. Drag to pan, scroll to zoom, right-click to deselect.
+
+## Tech stack
+
+- **TypeScript + Vite**
+- **PixiJS 8** (WebGL) for the map, units and effects
+- **React 19 + Zustand** for the interface
+- **Tone.js** for procedural music and sound
+- **Python + Shapely** (`scripts/build_map.py`) to build the province map from geographic data
+
+## Project layout
+
+```
+data-src/            source geodata + province seed list (provinces.txt)
+scripts/build_map.py builds public/data/europe1939.json
+scripts/check-data.ts  validates every id referenced by the data
+scripts/simulate.ts  headless all-AI campaign for balancing
+src/data/            nations, equipment, commanders, events, 1939 order of battle
+src/game/            rules, combat, AI, events engine, turns, save/load
+src/render/          PixiJS map renderer
+src/ui/              React interface
+src/art/             generated flags and portraits
+src/audio/           synthesised audio
+```
+
+Add or change provinces in `data-src/provinces.txt` and run `npm run build:map` (needs `pip install shapely numpy`), then `npm run check`.
+
+## Deploying
+
+`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. Turn it on once under **Settings → Pages → Source: GitHub Actions**.
+
+## Notes on accuracy and content
+
+- Combat ratings are game abstractions derived from real specifications; dates, specifications, biographies and event texts follow standard historical references.
+- Germany is shown with the Balkenkreuz military insignia; the game does not display Nazi symbols. Waffen-SS personnel are not included as heroes.
+- Portraits are original stylised illustrations, not likenesses. You can add your own artwork – see `public/portraits/README.md`.
+
+## Licence and data
+
+- Code: GPL-3.0-or-later (see `LICENSE`).
+- 1938 borders: [historical-basemaps](https://github.com/aourednik/historical-basemaps) by A. Ourednik (GPL-3.0).
+- Coastlines: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain).

@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../store';
+import { loadMap } from '../game/map';
+import { loadPortraitManifest } from '../art/portrait';
+import { MainMenu, NationSelect } from './Menu';
+import { Game } from './Game';
+import { audio } from '../audio/audio';
+
+export function App() {
+  const screen = useStore(s => s.screen);
+  const [ready, setReady] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    const s = useStore.getState().settings;
+    audio.setLevels(s.music, s.sfx);
+    Promise.all([loadMap(), loadPortraitManifest(), document.fonts?.ready]).then(() => setReady(true)).catch(e => setErr(String(e)));
+  }, []);
+  if (err) return <div className="loading">⚠ {err}</div>;
+  if (!ready) return <div className="loading"><div className="spinner" />Loading map of Europe, 1939…</div>;
+  return screen === 'game' ? <Game /> : screen === 'select' ? <NationSelect /> : <MainMenu />;
+}

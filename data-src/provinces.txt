@@ -1,0 +1,640 @@
+# Province seeds for the Europe 1939 map.
+# Each land province is the area closest to its seed city inside the 1938/39 country borders.
+# Format: id;Name (period name);lat;lon;owner on 1 Sep 1939;terrain;flags
+# terrain: P plains, F forest, H hills, M mountains, D desert, S marsh, U urban
+# flags: C capital, K major city, P port, N naval base, I1-I5 industry, O oil, R raw materials (iron/coal),
+#        F1-F3 fortifications, E enclave (small area around the seed), modern=<present-day name>
+#
+# ---------------- GERMANY (incl. Austria, Sudetenland, Bohemia-Moravia Protectorate, Memel) ----------------
+berlin;Berlin;52.52;13.40;GER;U;C K I5
+hamburg;Hamburg;53.55;9.99;GER;U;K P I4
+bremen;Bremen;53.08;8.80;GER;P;P I2
+kiel;Kiel;54.32;10.13;GER;P;P N I2
+wilhelmshaven;Wilhelmshaven;53.53;8.11;GER;P;P N
+hannover;Hannover;52.37;9.73;GER;P;K I2
+muenster;Münster;51.96;7.63;GER;P;I1
+essen;Essen (Ruhr);51.46;7.01;GER;U;K I5 R
+koeln;Köln;50.94;6.96;GER;U;K I3
+aachen;Aachen;50.78;6.08;GER;H;F2
+frankfurt;Frankfurt am Main;50.11;8.68;GER;P;K I3
+kassel;Kassel;51.31;9.48;GER;H;I2
+koblenz;Koblenz;50.36;7.59;GER;H;
+saarbruecken;Saarbrücken;49.24;6.99;GER;H;F2 I2 R
+stuttgart;Stuttgart;48.78;9.18;GER;H;K I3
+freiburg;Freiburg;47.99;7.85;GER;M;F2
+muenchen;München;48.14;11.58;GER;U;K I3
+nuernberg;Nürnberg;49.45;11.08;GER;P;K I2
+regensburg;Regensburg;49.01;12.10;GER;F;I1
+wuerzburg;Würzburg;49.79;9.95;GER;H;
+leipzig;Leipzig;51.34;12.37;GER;U;K I3
+dresden;Dresden;51.05;13.74;GER;P;K I2
+magdeburg;Magdeburg;52.13;11.62;GER;P;I3
+erfurt;Erfurt;50.98;11.03;GER;H;I1
+rostock;Rostock;54.09;12.10;GER;P;P I2
+stettin;Stettin;53.43;14.55;GER;P;P I2;modern=Szczecin
+frankfurt_oder;Frankfurt (Oder);52.35;14.55;GER;P;
+breslau;Breslau;51.11;17.03;GER;U;K I3;modern=Wrocław
+oppeln;Oppeln;50.67;17.93;GER;P;;modern=Opole
+gleiwitz;Gleiwitz;50.29;18.67;GER;U;I4 R;modern=Gliwice
+liegnitz;Liegnitz;51.21;16.16;GER;P;;modern=Legnica
+goerlitz;Görlitz;51.15;14.99;GER;H;
+schneidemuehl;Schneidemühl;53.15;16.74;GER;F;;modern=Piła
+koeslin;Köslin;54.19;16.17;GER;F;;modern=Koszalin
+stolp;Stolp;54.46;17.03;GER;F;;modern=Słupsk
+danzig;Danzig;54.35;18.65;GER;U;P I2;modern=Gdańsk
+koenigsberg;Königsberg;54.71;20.51;GER;U;K P I2;modern=Kaliningrad
+allenstein;Allenstein;53.78;20.49;GER;F;;modern=Olsztyn
+insterburg;Insterburg;54.63;21.80;GER;F;;modern=Chernyakhovsk
+memel;Memel;55.70;21.14;GER;P;P;modern=Klaipėda
+wien;Wien;48.21;16.37;GER;U;K I3;modern=Vienna
+linz;Linz;48.31;14.29;GER;H;I2
+salzburg;Salzburg;47.81;13.04;GER;M;
+innsbruck;Innsbruck;47.27;11.40;GER;M;
+graz;Graz;47.07;15.44;GER;H;I1
+klagenfurt;Klagenfurt;46.62;14.31;GER;M;
+prag;Prag;50.08;14.44;GER;U;K I3;modern=Praha
+pilsen;Pilsen;49.75;13.38;GER;H;I4;modern=Plzeň (Škoda Works)
+budweis;Budweis;48.97;14.47;GER;F;;modern=České Budějovice
+karlsbad;Karlsbad;50.23;12.87;GER;M;;modern=Karlovy Vary
+reichenberg;Reichenberg;50.77;15.06;GER;M;I1;modern=Liberec
+koeniggraetz;Königgrätz;50.21;15.83;GER;H;;modern=Hradec Králové
+bruenn;Brünn;49.20;16.61;GER;H;I3;modern=Brno
+olmuetz;Olmütz;49.59;17.25;GER;P;;modern=Olomouc
+ostrau;Mährisch-Ostrau;49.83;18.29;GER;U;I3 R;modern=Ostrava
+iglau;Iglau;49.40;15.59;GER;H;;modern=Jihlava
+#
+# ---------------- SLOVAKIA (German client state) ----------------
+bratislava;Bratislava;48.15;17.11;SLO;P;C P I1
+nitra;Nitra;48.31;18.09;SLO;P;
+zilina;Žilina;49.22;18.74;SLO;M;
+banska_bystrica;Banská Bystrica;48.74;19.15;SLO;M;
+poprad;Poprad;49.06;20.30;SLO;M;
+presov;Prešov;49.00;21.24;SLO;H;
+#
+# ---------------- POLAND ----------------
+warszawa;Warszawa;52.23;21.01;POL;U;C K I3;modern=Warsaw
+lodz;Łódź;51.76;19.46;POL;U;K I3
+krakow;Kraków;50.06;19.94;POL;U;K I2
+katowice;Katowice;50.26;19.02;POL;U;I4 R
+czestochowa;Częstochowa;50.81;19.12;POL;P;I1
+kielce;Kielce;50.87;20.63;POL;H;
+radom;Radom;51.40;21.15;POL;P;I2
+lublin;Lublin;51.25;22.57;POL;P;I1
+poznan;Poznań;52.41;16.93;POL;P;K I2
+bydgoszcz;Bydgoszcz;53.12;18.01;POL;P;I1
+torun;Toruń;53.01;18.60;POL;P;
+gdynia;Gdynia;54.52;18.53;POL;P;P N
+plock;Płock;52.55;19.70;POL;P;
+kalisz;Kalisz;51.76;18.09;POL;P;
+modlin;Modlin;52.44;20.71;POL;P;F1
+bialystok;Białystok;53.13;23.16;POL;F;
+grodno;Grodno;53.68;23.83;POL;F;;modern=Hrodna
+wilno;Wilno;54.69;25.28;POL;F;K;modern=Vilnius
+nowogrodek;Nowogródek;53.60;25.83;POL;F;;modern=Navahrudak
+brzesc;Brześć;52.10;23.69;POL;F;F1;modern=Brest
+pinsk;Pińsk;52.11;26.10;POL;S;
+lutsk;Łuck;50.75;25.34;POL;F;;modern=Lutsk
+rowne;Równe;50.62;26.25;POL;F;;modern=Rivne
+lwow;Lwów;49.84;24.03;POL;U;K I2;modern=Lviv
+tarnopol;Tarnopol;49.55;25.59;POL;P;;modern=Ternopil
+stanislawow;Stanisławów;48.92;24.71;POL;H;O;modern=Ivano-Frankivsk
+przemysl;Przemyśl;49.78;22.77;POL;H;
+tarnow;Tarnów;50.01;20.99;POL;H;
+nowy_sacz;Nowy Sącz;49.62;20.69;POL;M;
+siedlce;Siedlce;52.17;22.29;POL;P;
+lomza;Łomża;53.18;22.06;POL;S;
+ciechanow;Ciechanów;52.88;20.62;POL;P;
+chelm;Chełm;51.14;23.47;POL;P;
+kowel;Kowel;51.21;24.71;POL;S;;modern=Kovel
+sarny;Sarny;51.34;26.60;POL;S;
+molodeczno;Mołodeczno;54.31;26.85;POL;F;;modern=Maladzyechna
+zamosc;Zamość;50.72;23.25;POL;P;
+#
+# ---------------- BALTIC STATES ----------------
+kaunas;Kaunas;54.90;23.90;LIT;P;C
+siauliai;Šiauliai;55.93;23.31;LIT;P;
+panevezys;Panevėžys;55.73;24.36;LIT;P;
+marijampole;Marijampolė;54.56;23.35;LIT;P;
+riga;Riga;56.95;24.11;LAT;P;C K P I2
+liepaja;Liepāja;56.51;21.01;LAT;P;P N
+daugavpils;Daugavpils;55.87;26.54;LAT;F;
+valmiera;Valmiera;57.54;25.43;LAT;F;
+ventspils;Ventspils;57.39;21.56;LAT;F;P
+tallinn;Tallinn;59.44;24.75;EST;P;C P N
+tartu;Tartu;58.38;26.72;EST;F;
+parnu;Pärnu;58.39;24.50;EST;F;P
+narva;Narva;59.38;28.19;EST;F;
+#
+# ---------------- FINLAND ----------------
+helsinki;Helsinki;60.17;24.94;FIN;P;C K P I2
+turku;Turku;60.45;22.27;FIN;P;P
+tampere;Tampere;61.50;23.76;FIN;F;I2
+viipuri;Viipuri;60.71;28.75;FIN;F;P F2;modern=Vyborg (Mannerheim Line)
+sortavala;Sortavala;61.70;30.69;FIN;F;
+joensuu;Joensuu;62.60;29.76;FIN;F;
+kuopio;Kuopio;62.89;27.68;FIN;F;
+jyvaskyla;Jyväskylä;62.24;25.75;FIN;F;
+vaasa;Vaasa;63.10;21.62;FIN;F;P
+oulu;Oulu;65.01;25.47;FIN;F;P
+kajaani;Kajaani;64.23;27.73;FIN;F;
+suomussalmi;Suomussalmi;64.89;28.91;FIN;F;
+rovaniemi;Rovaniemi;66.50;25.73;FIN;F;
+petsamo;Petsamo;69.55;31.17;FIN;M;P R;modern=Pechenga (nickel)
+#
+# ---------------- SCANDINAVIA ----------------
+stockholm;Stockholm;59.33;18.07;SWE;P;C K P I3
+goteborg;Göteborg;57.71;11.97;SWE;P;K P I2
+malmo;Malmö;55.60;13.00;SWE;P;P I1
+norrkoping;Norrköping;58.59;16.18;SWE;P;I1
+jonkoping;Jönköping;57.78;14.16;SWE;F;I1
+kalmar;Kalmar;56.66;16.36;SWE;F;P
+karlstad;Karlstad;59.40;13.51;SWE;F;
+gavle;Gävle;60.67;17.14;SWE;F;P
+sundsvall;Sundsvall;62.39;17.31;SWE;F;P
+ostersund;Östersund;63.18;14.64;SWE;M;
+umea;Umeå;63.83;20.26;SWE;F;P
+lulea;Luleå;65.58;22.15;SWE;F;P
+kiruna;Kiruna;67.86;20.23;SWE;M;R I1;modern=Kiruna (iron ore)
+visby;Visby (Gotland);57.64;18.30;SWE;P;P
+oslo;Oslo;59.91;10.75;NOR;H;C K P I1
+bergen;Bergen;60.39;5.32;NOR;M;P N
+stavanger;Stavanger;58.97;5.73;NOR;H;P
+kristiansand;Kristiansand;58.15;8.00;NOR;H;P
+lillehammer;Lillehammer;61.12;10.47;NOR;M;
+alesund;Ålesund;62.47;6.15;NOR;M;P
+trondheim;Trondheim;63.43;10.40;NOR;M;P N
+namsos;Namsos;64.47;11.50;NOR;M;P
+mo_i_rana;Mo i Rana;66.31;14.14;NOR;M;
+bodo;Bodø;67.28;14.40;NOR;M;P
+narvik;Narvik;68.44;17.43;NOR;M;P R
+tromso;Tromsø;69.65;18.96;NOR;M;P
+hammerfest;Hammerfest;70.66;23.68;NOR;M;P
+kirkenes;Kirkenes;69.73;30.05;NOR;M;P R
+kobenhavn;København;55.68;12.57;DEN;U;C K P I2;modern=Copenhagen
+odense;Odense;55.40;10.39;DEN;P;
+aarhus;Aarhus;56.16;10.20;DEN;P;P
+aalborg;Aalborg;57.05;9.92;DEN;P;P
+esbjerg;Esbjerg;55.48;8.45;DEN;P;P
+reykjavik;Reykjavík;64.15;-21.94;ICE;H;C P
+akureyri;Akureyri;65.68;-18.09;ICE;M;P
+#
+# ---------------- LOW COUNTRIES ----------------
+amsterdam;Amsterdam;52.37;4.90;HOL;U;C K P I2
+rotterdam;Rotterdam;51.92;4.48;HOL;U;P I3
+utrecht;Utrecht;52.09;5.12;HOL;S;F1
+groningen;Groningen;53.22;6.57;HOL;P;
+arnhem;Arnhem;51.98;5.91;HOL;P;
+eindhoven;Eindhoven;51.44;5.48;HOL;P;I2
+middelburg;Middelburg;51.50;3.61;HOL;S;P
+bruxelles;Bruxelles;50.85;4.35;BEL;U;C K I2;modern=Brussels
+antwerpen;Antwerpen;51.22;4.40;BEL;U;P I2
+gent;Gent;51.05;3.72;BEL;P;I1
+liege;Liège;50.63;5.57;BEL;H;I3 R F2
+namur;Namur;50.47;4.87;BEL;H;F1
+bastogne;Bastogne;50.00;5.72;BEL;F;;modern=Bastogne (Ardennes)
+luxembourg;Luxembourg;49.61;6.13;LUX;F;C I1 R
+#
+# ---------------- FRANCE (metropolitan) ----------------
+paris;Paris;48.86;2.35;FRA;U;C K I5
+lille;Lille;50.63;3.06;FRA;U;K I3 R
+dunkerque;Dunkerque;51.03;2.38;FRA;P;P;modern=Dunkirk
+amiens;Amiens;49.89;2.30;FRA;P;
+rouen;Rouen;49.44;1.10;FRA;P;I1
+le_havre;Le Havre;49.49;0.11;FRA;P;P I1
+caen;Caen;49.18;-0.37;FRA;P;;modern=Caen (Normandy)
+cherbourg;Cherbourg;49.64;-1.62;FRA;P;P N
+rennes;Rennes;48.11;-1.68;FRA;P;
+brest;Brest;48.39;-4.49;FRA;H;P N
+lorient;Lorient;47.75;-3.37;FRA;H;P
+nantes;Nantes;47.22;-1.55;FRA;P;P I1
+le_mans;Le Mans;48.00;0.20;FRA;P;
+tours;Tours;47.39;0.69;FRA;P;
+orleans;Orléans;47.90;1.91;FRA;P;
+reims;Reims;49.26;4.03;FRA;P;
+sedan;Sedan;49.70;4.94;FRA;F;;modern=Sedan (Meuse crossing)
+metz;Metz;49.12;6.18;FRA;H;F3 I2 R;modern=Metz (Maginot Line)
+nancy;Nancy;48.69;6.18;FRA;H;I2
+strasbourg;Strasbourg;48.57;7.75;FRA;P;F3 I1
+mulhouse;Mulhouse;47.75;7.34;FRA;P;F2
+dijon;Dijon;47.32;5.04;FRA;P;
+besancon;Besançon;47.24;6.02;FRA;H;I1
+troyes;Troyes;48.30;4.07;FRA;P;
+bourges;Bourges;47.08;2.40;FRA;P;I1
+vichy;Vichy;46.13;3.43;FRA;H;
+limoges;Limoges;45.83;1.26;FRA;H;
+lyon;Lyon;45.76;4.84;FRA;U;K I3
+grenoble;Grenoble;45.19;5.72;FRA;M;F1
+clermont;Clermont-Ferrand;45.45;2.70;FRA;M;I1
+poitiers;Poitiers;46.58;0.34;FRA;P;
+la_rochelle;La Rochelle;46.16;-1.15;FRA;P;P
+bordeaux;Bordeaux;44.84;-0.58;FRA;P;K P I1
+toulouse;Toulouse;43.60;1.44;FRA;P;K I2
+pau;Pau;43.30;-0.37;FRA;M;
+montpellier;Montpellier;43.61;3.88;FRA;H;
+perpignan;Perpignan;42.70;2.90;FRA;M;
+marseille;Marseille;43.30;5.37;FRA;U;K P I2
+toulon;Toulon;43.12;5.93;FRA;H;P N
+nice;Nice;43.70;7.27;FRA;M;F2
+ajaccio;Ajaccio (Corsica);41.92;8.74;FRA;M;P
+#
+# ---------------- FRENCH NORTH AFRICA & LEVANT ----------------
+alger;Alger;36.75;3.06;FRA;H;K P I1;modern=Algiers
+oran;Oran;35.70;-0.63;FRA;H;P N;modern=Oran (Mers-el-Kébir)
+constantine;Constantine;36.37;6.61;FRA;H;
+biskra;Biskra;34.85;5.73;FRA;D;
+ghardaia;Ghardaïa;32.49;3.67;FRA;D;
+ain_sefra;Aïn Séfra;32.75;-0.58;FRA;D;
+colomb_bechar;Colomb-Béchar;31.62;-2.22;FRA;D;
+ouargla;Ouargla;31.95;5.33;FRA;D;
+in_salah;In Salah;27.20;2.47;FRA;D;
+tunis;Tunis;36.81;10.18;FRA;P;P N
+kasserine;Kasserine;35.17;8.84;FRA;H;
+sfax;Sfax;34.74;10.76;FRA;P;P
+gabes;Gabès;33.88;10.10;FRA;D;F1;modern=Gabès (Mareth Line)
+rabat;Rabat;34.02;-6.84;FRA;P;P
+casablanca;Casablanca;33.57;-7.59;FRA;P;K P
+fes;Fès;34.03;-5.00;FRA;M;
+marrakech;Marrakech;31.63;-8.01;FRA;D;
+oujda;Oujda;34.68;-1.91;FRA;H;
+agadir;Agadir;30.42;-9.60;FRA;D;P
+damascus;Damascus;33.51;36.29;FRA;D;K
+beirut;Beirut;33.89;35.50;FRA;M;P
+aleppo;Aleppo;36.20;37.13;FRA;P;
+homs;Homs;34.73;36.71;FRA;D;
+deir_ez_zor;Deir ez-Zor;35.33;40.14;FRA;D;
+#
+# ---------------- UNITED KINGDOM & EMPIRE ----------------
+london;London;51.51;-0.13;ENG;U;C K I5
+dover;Dover;51.13;1.31;ENG;H;P
+portsmouth;Portsmouth;50.82;-1.09;ENG;P;P N I1
+plymouth;Plymouth;50.38;-4.14;ENG;H;P N
+exeter;Exeter;50.72;-3.53;ENG;H;
+bristol;Bristol;51.45;-2.59;ENG;P;P I2
+cardiff;Cardiff;51.48;-3.18;ENG;H;P I2 R
+aberystwyth;Aberystwyth;52.41;-4.08;ENG;M;
+birmingham;Birmingham;52.49;-1.89;ENG;U;K I4
+nottingham;Nottingham;52.95;-1.15;ENG;P;I2
+norwich;Norwich;52.63;1.30;ENG;P;
+manchester;Manchester;53.48;-2.24;ENG;U;K I4
+liverpool;Liverpool;53.41;-2.98;ENG;U;P I2
+leeds;Leeds;53.80;-1.55;ENG;U;I3 R
+hull;Hull;53.74;-0.33;ENG;P;P
+newcastle;Newcastle;54.97;-1.61;ENG;U;P I3 R
+carlisle;Carlisle;54.89;-2.93;ENG;H;
+glasgow;Glasgow;55.86;-4.25;ENG;U;K P I3
+edinburgh;Edinburgh;55.95;-3.19;ENG;H;P I1
+aberdeen;Aberdeen;57.15;-2.09;ENG;H;P
+inverness;Inverness;57.48;-4.22;ENG;M;
+scapa_flow;Scapa Flow (Orkney);58.98;-2.96;ENG;H;P N
+belfast;Belfast;54.60;-5.93;ENG;H;P I2
+gibraltar;Gibraltar;36.14;-5.35;ENG;M;P N E F2
+valletta;Valletta (Malta);35.90;14.51;ENG;H;P N F1
+nicosia;Nicosia (Cyprus);35.17;33.36;ENG;H;P
+cairo;Cairo;30.04;31.24;ENG;U;K I1;modern=Cairo (Egypt, British-garrisoned)
+alexandria;Alexandria;31.20;29.92;ENG;U;P N
+el_alamein;El Alamein;30.83;28.95;ENG;D;
+mersa_matruh;Mersa Matruh;31.35;27.24;ENG;D;P
+sidi_barrani;Sidi Barrani;31.61;25.93;ENG;D;
+siwa;Siwa;29.20;25.52;ENG;D;
+port_said;Port Said;31.26;32.30;ENG;P;P N;modern=Port Said (Suez Canal)
+suez;Suez;29.97;32.55;ENG;D;P
+asyut;Asyut;27.18;31.18;ENG;D;
+sinai;Sinai;29.50;33.80;ENG;D;
+jerusalem;Jerusalem;31.77;35.21;ENG;H;
+haifa;Haifa;32.79;34.99;ENG;H;P O
+amman;Amman;31.95;35.93;ENG;D;;modern=Amman (Transjordan)
+maan;Ma'an;30.19;35.73;ENG;D;
+dublin;Dublin;53.35;-6.26;IRE;P;C P I1
+cork;Cork;51.90;-8.47;IRE;H;P
+galway;Galway;53.27;-9.05;IRE;H;P
+#
+# ---------------- MIDDLE EAST ----------------
+baghdad;Baghdad;33.31;44.36;IRQ;D;C K
+basra;Basra;30.51;47.78;IRQ;D;P O
+mosul;Mosul;36.34;43.13;IRQ;H;O
+kirkuk;Kirkuk;35.47;44.39;IRQ;H;O I1
+rutba;Rutba;33.03;40.28;IRQ;D;
+tehran;Tehran;35.69;51.39;PER;M;C K I1
+tabriz;Tabriz;38.08;46.29;PER;M;
+kermanshah;Kermanshah;34.31;47.07;PER;M;
+abadan;Abadan;30.34;48.30;PER;D;P O I2
+isfahan;Isfahan;32.65;51.67;PER;D;
+mashhad;Mashhad;36.30;59.60;PER;D;
+rasht;Rasht;37.28;49.58;PER;F;P
+hail;Ha'il;27.52;41.69;SAU;D;
+tabuk;Tabuk;28.38;36.57;SAU;D;
+jawf;Al-Jawf;29.81;39.87;SAU;D;
+dammam;Al-Hasa;26.40;49.80;SAU;D;O
+buraidah;Buraidah;26.33;43.97;SAU;D;
+#
+# ---------------- TURKEY ----------------
+ankara;Ankara;39.93;32.86;TUR;H;C K I1
+istanbul;Istanbul;41.01;28.98;TUR;U;K P N I2
+edirne;Edirne;41.68;26.56;TUR;P;F1
+izmir;Izmir;38.42;27.14;TUR;H;P
+bursa;Bursa;40.19;29.06;TUR;M;
+eskisehir;Eskişehir;39.78;30.52;TUR;H;
+konya;Konya;37.87;32.48;TUR;P;
+antalya;Antalya;36.90;30.70;TUR;M;P
+adana;Adana;37.00;35.32;TUR;P;P
+antakya;Antakya (Hatay);36.20;36.16;TUR;H;P
+kayseri;Kayseri;38.72;35.49;TUR;M;
+sivas;Sivas;39.75;37.02;TUR;M;
+samsun;Samsun;41.29;36.33;TUR;H;P
+trabzon;Trabzon;41.00;39.72;TUR;M;P
+erzurum;Erzurum;39.90;41.27;TUR;M;F1
+kars;Kars;40.60;43.10;TUR;M;F1
+diyarbakir;Diyarbakır;37.91;40.24;TUR;H;
+van;Van;38.49;43.38;TUR;M;
+#
+# ---------------- IBERIA ----------------
+madrid;Madrid;40.42;-3.70;SPA;H;C K I2
+barcelona;Barcelona;41.39;2.17;SPA;U;K P I3
+valencia;Valencia;39.47;-0.38;SPA;P;P I1
+sevilla;Sevilla;37.39;-5.98;SPA;P;K I1
+malaga;Málaga;36.72;-4.42;SPA;M;P
+cadiz;Cádiz;36.53;-6.29;SPA;P;P N
+cordoba;Córdoba;37.88;-4.78;SPA;H;
+cartagena;Cartagena;37.60;-0.99;SPA;H;P N
+almeria;Almería;36.84;-2.46;SPA;D;P
+albacete;Albacete;38.99;-1.86;SPA;P;
+zaragoza;Zaragoza;41.65;-0.89;SPA;P;I1
+teruel;Teruel;40.34;-1.11;SPA;M;
+bilbao;Bilbao;43.26;-2.93;SPA;M;P I2 R
+oviedo;Oviedo;43.36;-5.85;SPA;M;R
+coruna;A Coruña;43.36;-8.41;SPA;H;P N
+salamanca;Salamanca;40.97;-5.66;SPA;P;
+valladolid;Valladolid;41.65;-4.72;SPA;P;
+burgos;Burgos;42.34;-3.70;SPA;H;
+badajoz;Badajoz;38.88;-6.97;SPA;P;
+pamplona;Pamplona;42.81;-1.64;SPA;M;
+palma;Palma (Mallorca);39.57;2.65;SPA;H;P
+tetuan;Tetuán;35.57;-5.37;SPA;M;P;modern=Tétouan (Spanish Morocco)
+lisboa;Lisboa;38.72;-9.14;POR;H;C K P I1;modern=Lisbon
+porto;Porto;41.15;-8.61;POR;H;P I1
+coimbra;Coimbra;40.20;-8.41;POR;H;
+evora;Évora;38.57;-7.91;POR;P;
+faro;Faro;37.02;-7.93;POR;H;P
+braganca;Bragança;41.81;-6.76;POR;M;
+#
+# ---------------- SWITZERLAND ----------------
+bern;Bern;46.95;7.45;SWI;M;C F2 I1
+zurich;Zürich;47.38;8.54;SWI;H;K I2 F1
+geneve;Genève;46.20;6.14;SWI;M;F1
+chur;Chur;46.85;9.53;SWI;M;F3;modern=Chur (National Redoubt)
+lugano;Lugano;46.00;8.95;SWI;M;F1
+#
+# ---------------- ITALY & COLONIES ----------------
+roma;Roma;41.90;12.50;ITA;U;C K I2;modern=Rome
+milano;Milano;45.46;9.19;ITA;U;K I4
+torino;Torino;45.07;7.69;ITA;U;K I4
+genova;Genova;44.41;8.93;ITA;M;P N I2
+venezia;Venezia;45.44;12.33;ITA;P;P I1
+trieste;Trieste;45.65;13.78;ITA;H;P I1
+pola;Pola;44.87;13.85;ITA;H;P N;modern=Pula
+fiume;Fiume;45.33;14.44;ITA;M;P;modern=Rijeka
+zara;Zara;44.12;15.23;ITA;H;P;modern=Zadar
+udine;Udine;46.06;13.24;ITA;M;
+bolzano;Bolzano;46.50;11.35;ITA;M;
+verona;Verona;45.44;10.99;ITA;P;I1
+bologna;Bologna;44.49;11.34;ITA;P;I2
+firenze;Firenze;43.77;11.26;ITA;H;K I1;modern=Florence
+livorno;Livorno;43.55;10.31;ITA;H;P
+ancona;Ancona;43.62;13.52;ITA;H;P
+perugia;Perugia;43.11;12.39;ITA;M;
+pescara;Pescara;42.46;14.21;ITA;M;
+cassino;Cassino;41.49;13.83;ITA;M;;modern=Cassino (Monte Cassino)
+napoli;Napoli;40.85;14.27;ITA;U;K P N I2;modern=Naples
+foggia;Foggia;41.46;15.55;ITA;P;
+bari;Bari;41.12;16.87;ITA;P;P
+taranto;Taranto;40.47;17.24;ITA;P;P N
+potenza;Potenza;40.64;15.80;ITA;M;
+cosenza;Cosenza;39.30;16.25;ITA;M;
+reggio;Reggio Calabria;38.11;15.65;ITA;M;P
+palermo;Palermo;38.12;13.36;ITA;H;K P
+catania;Catania;37.50;15.09;ITA;M;P
+cagliari;Cagliari;39.22;9.12;ITA;H;P N
+sassari;Sassari;40.73;8.56;ITA;H;
+tirana;Tirana;41.33;19.82;ITA;M;;modern=Tirana (Albania)
+korce;Korçë;40.62;20.78;ITA;M;
+vlore;Vlorë;40.47;19.49;ITA;M;P
+rhodes;Rhodes;36.43;28.22;ITA;H;P N
+tripoli;Tripoli;32.89;13.19;ITA;P;K P
+misrata;Misrata;32.38;15.09;ITA;D;P
+sirte;Sirte;31.21;16.59;ITA;D;P
+el_agheila;El Agheila;30.27;19.20;ITA;D;
+benghazi;Benghazi;32.12;20.09;ITA;D;P
+derna;Derna;32.77;22.64;ITA;H;P
+tobruk;Tobruk;32.08;23.96;ITA;D;P F1
+bardia;Bardia;31.76;25.08;ITA;D;P
+giarabub;Giarabub;29.75;24.52;ITA;D;
+ghadames;Ghadames;30.13;9.50;ITA;D;
+sabha;Sabha;27.04;14.43;ITA;D;
+hun;Hun;29.12;15.95;ITA;D;
+kufra_n;Jalu;29.03;21.55;ITA;D;
+#
+# ---------------- BALKANS ----------------
+beograd;Beograd;44.79;20.45;YUG;P;C K I1;modern=Belgrade
+zagreb;Zagreb;45.81;15.98;YUG;P;K I1
+ljubljana;Ljubljana;46.06;14.51;YUG;M;
+sarajevo;Sarajevo;43.86;18.41;YUG;M;
+banja_luka;Banja Luka;44.77;17.19;YUG;H;
+split;Split;43.51;16.44;YUG;M;P N
+mostar;Mostar;43.34;17.81;YUG;M;
+dubrovnik;Dubrovnik;42.65;18.09;YUG;M;P
+podgorica;Podgorica;42.44;19.26;YUG;M;
+novi_sad;Novi Sad;45.27;19.83;YUG;P;
+osijek;Osijek;45.55;18.69;YUG;P;
+nis;Niš;43.32;21.90;YUG;H;
+skopje;Skopje;41.99;21.43;YUG;M;
+bitola;Bitola;41.03;21.33;YUG;M;
+uzice;Užice;43.86;19.84;YUG;M;
+budapest;Budapest;47.50;19.04;HUN;U;C K I3
+debrecen;Debrecen;47.53;21.63;HUN;P;
+szeged;Szeged;46.25;20.15;HUN;P;
+pecs;Pécs;46.07;18.23;HUN;H;R
+gyor;Győr;47.69;17.63;HUN;P;I1
+miskolc;Miskolc;48.10;20.78;HUN;H;I2
+kassa;Kassa;48.72;21.26;HUN;H;;modern=Košice
+ungvar;Ungvár;48.62;22.30;HUN;M;;modern=Uzhhorod
+huszt;Huszt;48.17;23.30;HUN;M;;modern=Khust
+bucuresti;Bucureşti;44.43;26.10;ROM;P;C K I2;modern=Bucharest
+ploiesti;Ploieşti;44.94;26.03;ROM;P;O I3
+constanta;Constanţa;44.18;28.63;ROM;P;P N
+galati;Galaţi;45.44;28.05;ROM;P;P
+iasi;Iaşi;47.16;27.59;ROM;H;
+cluj;Cluj;46.77;23.59;ROM;M;
+timisoara;Timişoara;45.75;21.23;ROM;P;
+brasov;Braşov;45.65;25.61;ROM;M;I1
+sibiu;Sibiu;45.79;24.15;ROM;M;
+craiova;Craiova;44.32;23.80;ROM;P;
+oradea;Oradea;47.07;21.92;ROM;P;
+satu_mare;Satu Mare;47.79;22.88;ROM;P;
+targu_mures;Târgu Mureş;46.54;24.56;ROM;M;
+chisinau;Chişinău;47.01;28.86;ROM;P;;modern=Chișinău (Bessarabia)
+cetatea_alba;Cetatea Albă;46.19;30.35;ROM;P;;modern=Bilhorod-Dnistrovskyi
+cernauti;Cernăuţi;48.29;25.94;ROM;H;;modern=Chernivtsi (Bukovina)
+dobrich;Bazargic;43.57;27.83;ROM;P;;modern=Dobrich (Southern Dobruja)
+sofia;Sofia;42.70;23.32;BUL;M;C K I1
+plovdiv;Plovdiv;42.14;24.75;BUL;P;
+varna;Varna;43.21;27.91;BUL;P;P N
+burgas;Burgas;42.50;27.47;BUL;P;P
+ruse;Ruse;43.85;25.96;BUL;P;
+pleven;Pleven;43.42;24.61;BUL;P;
+athens;Athina;37.98;23.73;GRE;H;C K P N I1;modern=Athens
+thessaloniki;Thessaloniki;40.64;22.94;GRE;P;P
+larissa;Larissa;39.64;22.42;GRE;P;
+ioannina;Ioannina;39.66;20.85;GRE;M;
+patras;Patras;38.25;21.73;GRE;M;P
+kalamata;Kalamata;37.04;22.11;GRE;M;P
+kavala;Kavala;40.94;24.41;GRE;M;P F2;modern=Kavala (Metaxas Line)
+alexandroupoli;Alexandroupoli;40.85;25.87;GRE;H;P
+florina;Florina;40.78;21.41;GRE;M;
+heraklion;Heraklion (Crete);35.34;25.13;GRE;M;P
+chania;Chania (Crete);35.51;24.02;GRE;M;P
+#
+# ---------------- SOVIET UNION ----------------
+moskva;Moskva;55.76;37.62;SOV;U;C K I5;modern=Moscow
+leningrad;Leningrad;59.93;30.34;SOV;U;K P N I4;modern=Saint Petersburg
+kiev;Kiev;50.45;30.52;SOV;U;K I3;modern=Kyiv
+kharkov;Kharkov;49.99;36.23;SOV;U;K I4;modern=Kharkiv
+stalingrad;Stalingrad;48.71;44.51;SOV;U;K I4;modern=Volgograd
+rostov;Rostov;47.24;39.71;SOV;U;K P I2
+odessa;Odessa;46.48;30.73;SOV;U;K P N I2
+sevastopol;Sevastopol;44.62;33.53;SOV;H;P N F2
+simferopol;Simferopol;44.95;34.10;SOV;M;
+kerch;Kerch;45.36;36.47;SOV;P;P
+minsk;Minsk;53.90;27.56;SOV;F;K I2
+vitebsk;Vitebsk;55.19;30.20;SOV;F;
+gomel;Gomel;52.44;30.98;SOV;F;
+mogilev;Mogilev;53.90;30.33;SOV;F;
+bobruisk;Bobruisk;53.14;29.22;SOV;S;
+mozyr;Mozyr;52.05;29.25;SOV;S;;modern=Mazyr (Pripyat marshes)
+polotsk;Polotsk;55.49;28.79;SOV;F;F1
+smolensk;Smolensk;54.78;32.05;SOV;F;I1
+bryansk;Bryansk;53.24;34.36;SOV;F;I1
+orel;Orel;52.97;36.06;SOV;P;
+kursk;Kursk;51.73;36.19;SOV;P;R
+belgorod;Belgorod;50.60;36.59;SOV;P;
+voronezh;Voronezh;51.66;39.20;SOV;P;I2
+tula;Tula;54.19;37.62;SOV;P;I3
+kaluga;Kaluga;54.51;36.26;SOV;F;
+ryazan;Ryazan;54.63;39.74;SOV;F;
+vyazma;Vyazma;55.21;34.30;SOV;F;
+rzhev;Rzhev;56.26;34.33;SOV;F;
+kalinin;Kalinin;56.86;35.90;SOV;F;I1;modern=Tver
+velikiye_luki;Velikiye Luki;56.34;30.53;SOV;F;
+pskov;Pskov;57.82;28.33;SOV;F;
+novgorod;Novgorod;58.52;31.27;SOV;S;
+tikhvin;Tikhvin;59.64;33.51;SOV;F;
+petrozavodsk;Petrozavodsk;61.79;34.36;SOV;F;
+belomorsk;Belomorsk;64.52;34.77;SOV;F;P
+kandalaksha;Kandalaksha;67.15;32.41;SOV;F;P
+murmansk;Murmansk;68.97;33.08;SOV;M;P N
+arkhangelsk;Arkhangelsk;64.54;40.54;SOV;F;P
+vologda;Vologda;59.22;39.89;SOV;F;
+yaroslavl;Yaroslavl;57.63;39.87;SOV;F;I2
+ivanovo;Ivanovo;57.00;40.97;SOV;F;I2
+gorky;Gorky;56.33;44.00;SOV;F;K I4;modern=Nizhny Novgorod
+kotlas;Kotlas;61.25;46.65;SOV;F;
+syktyvkar;Syktyvkar;61.67;50.84;SOV;F;
+kirov;Kirov;58.60;49.66;SOV;F;I1
+kazan;Kazan;55.79;49.12;SOV;P;K I3
+molotov;Molotov;58.01;56.25;SOV;F;I3;modern=Perm
+sverdlovsk;Sverdlovsk;56.84;60.60;SOV;M;K I4;modern=Yekaterinburg
+tyumen;Tyumen;57.15;65.53;SOV;F;
+vorkuta;Vorkuta;67.50;64.03;SOV;F;R
+naryan_mar;Naryan-Mar;67.64;53.00;SOV;F;P
+ufa;Ufa;54.73;55.97;SOV;H;I2 O
+chkalov;Chkalov;51.77;55.10;SOV;P;;modern=Orenburg
+kuibyshev;Kuibyshev;53.20;50.15;SOV;P;K I4;modern=Samara
+saratov;Saratov;51.53;46.03;SOV;P;I2
+penza;Penza;53.20;45.00;SOV;F;I1
+tambov;Tambov;52.72;41.45;SOV;P;
+uralsk;Uralsk;51.23;51.37;SOV;P;;modern=Oral
+guryev;Guryev;47.11;51.88;SOV;D;P O;modern=Atyrau
+astrakhan;Astrakhan;46.35;48.04;SOV;D;P
+elista;Elista;46.31;44.26;SOV;P;
+krasnodar;Krasnodar;45.04;38.98;SOV;P;I1
+novorossiysk;Novorossiysk;44.72;37.77;SOV;H;P N
+maikop;Maikop;44.61;40.11;SOV;M;O
+stavropol;Stavropol;45.04;41.97;SOV;P;
+pyatigorsk;Pyatigorsk;44.04;43.06;SOV;M;
+grozny;Grozny;43.32;45.69;SOV;M;O I1
+ordzhonikidze;Ordzhonikidze;43.02;44.68;SOV;M;;modern=Vladikavkaz
+makhachkala;Makhachkala;42.98;47.50;SOV;M;P
+baku;Baku;40.41;49.87;SOV;H;K P O I3
+tbilisi;Tbilisi;41.72;44.79;SOV;M;K I1
+batumi;Batumi;41.64;41.64;SOV;M;P
+sukhumi;Sukhumi;43.00;41.02;SOV;M;P
+yerevan;Yerevan;40.18;44.51;SOV;M;
+ganja;Kirovabad;40.68;46.36;SOV;H;;modern=Ganja
+voroshilovgrad;Voroshilovgrad;48.57;39.31;SOV;P;I2;modern=Luhansk
+stalino;Stalino;48.02;37.80;SOV;U;I4 R;modern=Donetsk
+millerovo;Millerovo;48.92;40.40;SOV;P;
+kalach;Kalach-na-Donu;48.69;43.53;SOV;P;
+zaporozhye;Zaporozhye;47.84;35.14;SOV;P;I3
+dnepropetrovsk;Dnepropetrovsk;48.46;35.05;SOV;U;I3;modern=Dnipro
+krivoy_rog;Krivoy Rog;47.91;33.39;SOV;P;R I2;modern=Kryvyi Rih
+nikolaev;Nikolaev;46.97;32.00;SOV;P;P N;modern=Mykolaiv
+mariupol;Mariupol;47.10;37.55;SOV;P;P I2
+melitopol;Melitopol;46.84;35.37;SOV;P;
+poltava;Poltava;49.59;34.55;SOV;P;
+sumy;Sumy;50.91;34.80;SOV;P;
+chernigov;Chernigov;51.50;31.29;SOV;F;;modern=Chernihiv
+zhitomir;Zhitomir;50.25;28.66;SOV;F;;modern=Zhytomyr
+korosten;Korosten;50.95;28.64;SOV;F;F1
+novograd;Novograd-Volynsky;50.59;27.62;SOV;F;F1;modern=Zviahel (Stalin Line)
+vinnitsa;Vinnitsa;49.23;28.47;SOV;P;;modern=Vinnytsia
+proskurov;Proskurov;49.42;26.98;SOV;P;;modern=Khmelnytskyi
+kamenets;Kamenets-Podolsky;48.68;26.58;SOV;H;F1
+uman;Uman;48.75;30.22;SOV;P;
+kirovograd;Kirovograd;48.51;32.26;SOV;P;;modern=Kropyvnytskyi
+cherkassy;Cherkassy;49.44;32.06;SOV;F;
+tiraspol;Tiraspol;46.84;29.63;SOV;P;
+#
+# ---------------- SEA ZONES ----------------
+# sea;id;Name;lat;lon
+sea;atl_north;North Atlantic;55.5;-12.0
+sea;atl_west_iberia;Atlantic off Iberia;40.5;-12.0
+sea;atl_morocco;Atlantic off Morocco;31.0;-13.0
+sea;biscay;Bay of Biscay;45.5;-5.5
+sea;celtic;Celtic Sea;50.0;-8.0
+sea;channel;English Channel;50.2;-1.8
+sea;irish;Irish Sea;53.8;-5.0
+sea;hebrides;Sea of the Hebrides;58.5;-8.5
+sea;faroe;Faroe Gap;62.0;-6.0
+sea;north_sea_s;Southern North Sea;53.5;3.0
+sea;north_sea_n;Northern North Sea;58.0;2.5
+sea;norwegian;Norwegian Sea;66.0;5.0
+sea;barents;Barents Sea;71.0;33.0
+sea;white;White Sea;65.6;38.0
+sea;skagerrak;Skagerrak;57.9;9.5
+sea;baltic_w;Western Baltic;55.0;14.5
+sea;baltic_c;Central Baltic;57.0;19.5
+sea;bothnia;Gulf of Bothnia;62.5;20.0
+sea;finland_gulf;Gulf of Finland;59.8;25.5
+sea;alboran;Alboran Sea;36.0;-3.5
+sea;balearic;Balearic Sea;40.3;3.0
+sea;lion;Gulf of Lion;42.5;5.0
+sea;algerian;Algerian Basin;37.8;5.0
+sea;ligurian;Ligurian Sea;43.5;8.8
+sea;tyrrhenian;Tyrrhenian Sea;40.0;12.2
+sea;sicily_strait;Strait of Sicily;36.6;12.2
+sea;ionian;Ionian Sea;37.5;18.5
+sea;adriatic_n;Northern Adriatic;44.0;14.0
+sea;adriatic_s;Southern Adriatic;41.8;17.8
+sea;aegean_n;Northern Aegean;39.8;25.0
+sea;aegean_s;Southern Aegean;36.9;25.3
+sea;libyan;Libyan Sea;33.6;20.5
+sea;sidra;Gulf of Sidra;31.8;18.0
+sea;gabes_gulf;Gulf of Gabès;34.0;12.5
+sea;levant_w;Eastern Mediterranean;33.4;28.5
+sea;levant_e;Levantine Sea;34.5;33.8
+sea;black_w;Western Black Sea;43.5;30.5
+sea;black_e;Eastern Black Sea;43.0;36.5
+sea;azov;Sea of Azov;46.0;36.6
+sea;caspian_n;Northern Caspian;44.5;50.3
+sea;caspian_s;Southern Caspian;39.5;51.0
+sea;red_sea;Red Sea;27.0;34.6
+sea;persian_gulf;Persian Gulf;27.8;50.8
