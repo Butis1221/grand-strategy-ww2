@@ -45,3 +45,11 @@ The benchmark now includes two frames after the last AI action and verifies the 
 `npm run build:water` regenerated 206 river paths and 97 lake polygons without changing the checked-in JSON on the tested Python 3.9 environment. The release check verifies all 13 named rivers, water coordinates, the overview and all 20 WebP tile dimensions including edge tiles.
 
 In isolated copies the upstream full Voronoi builder produced 20 adjacency lists different from the published map. The same 20 differed after adding the visual pipeline with GEOS 3.11.4 and 3.13.1. None of those regenerated province changes are included. The release keeps the original province, neutral and edge arrays.
+
+## Command and recruitment · 2026-12-13
+
+Select a unit by its figure or portrait. See [the roster](screens/command.jpg) and [production](screens/recruitment.jpg). Test a German campaign by clicking Guderian's formation and a highlighted target. Listen for a short German order, then check the XP counter after reloading. The music note on each roster card previews the synthesized voice. The 162 portraits include 40 vector studies in a distinct style. Historical resemblance and native speaker review remain open.
+
+Hover over enemy units to review class and leader effects. The same damage preview and recruitment rules serve the player and AI. Recruitment now requires cities, sufficient operational industry and ports for ships. Verify unavailable slots by moving a unit out of a city. Equipment illustrations appear on unit cards and in the expanded production list. Shared imported models use national colours.
+
+Data checks, 100 simulated turns and the production build passed. Desktop Chrome selected the intended figure on 36 of 36 clicks at three zoom levels. A live Pages battle played a German order and preserved both leaders' XP after reload. Touch targeting on a physical phone remains unverified.
