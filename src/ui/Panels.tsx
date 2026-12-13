@@ -207,7 +207,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </label>
         <label>{t('music', lang)}<input type="range" min={0} max={1} step={0.05} value={settings.music} onChange={e => { void audio.start(); setSettings({ music: +e.target.value }); }} /></label>
         {(['ambience','ui'] as const).map(key=><label key={key}>{t(key,lang)}<input type="range" min={0} max={1} step={.05} value={settings[key]} onChange={e=>{void audio.start();setSettings({[key]:+e.target.value});if(key==='ui')audio.sfx('click')}} /></label>)}
-        <label>{t('sfx', lang)}<input type="range" min={0} max={1} step={0.05} value={settings.sfx} onChange={e => { void audio.start(); setSettings({ sfx: +e.target.value }); audio.sfx('click'); }} /></label>
+        <label>{t('sfx', lang)}<input type="range" min={0} max={1} step={0.05} value={settings.sfx} onChange={e => { void audio.start(); setSettings({ sfx: +e.target.value }); audio.sfx('latch'); }} /></label>
         <label>{t('animSpeed', lang)}
           <div className="seg">{[1, 2, 3, 4].map(s => <button key={s} className={settings.speed === s ? 'on' : ''} onClick={() => setSettings({ speed: s })}>{['▶', '▶▶', '▶▶▶', '⏭'][s - 1]}</button>)}</div>
         </label>

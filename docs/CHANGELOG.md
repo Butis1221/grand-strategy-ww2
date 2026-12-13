@@ -15,3 +15,7 @@ Local headless Chrome, 1280 × 760, panning from Moscow to Berlin, measured 59.7
 All seven outstanding priority-one unit files are painted and imported. Compare `docs/screens/army.png` with Poland before the changes. Follow an aircraft or ship, pan to a crowded front and watch the figure turn while the plate and command portraits stay fixed. Smoke, recoil, splashes, bomb runs and fading wrecks have procedural fallbacks and optional sheet support. Cached appearances and ownership avoid rebuilding unchanged graphics.
 
 The local Chrome test exercised movement, all five combat kinds, a wreck and one speed-three AI turn. That turn averaged 58.9 fps with a 33.4 ms longest frame, about 250 draws per frame and an estimated 61.4 MiB of resident atlas texture data including mipmaps at that camera. This does not certify mobile or sustained performance. See [the art queue](art/QUEUE.md) for 396 unpainted files and 10 requested accuracy revisions. The campaign rules are unchanged.
+
+## Playback and fallback verification · 2026-12-13
+
+Use `python3 scripts/review_media.py` against the local dev server with Playwright and optional CHROME pointing to a Chromium binary. The test exercises the five lab scenarios, checks decoding, repeated variants and the voice limit, then blocks Opus, a fallback MP3 and optional map art to exercise recovery. It uses a disposable browser context. The menu track measures −19.8 LUFS integrated in the Opus file. The data check also enforces score presence and the relief budget.
