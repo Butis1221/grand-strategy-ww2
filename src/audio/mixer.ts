@@ -88,7 +88,7 @@ export class Mixer {
         if (!response.ok) throw Error(file);
         return this.c.decodeAudioData(await response.arrayBuffer());
       };
-      request = this.opus ? decode('ogg').catch(() => decode('mp3')) : decode('mp3');
+      request = this.opus && !file.startsWith('orders/') ? decode('ogg').catch(() => decode('mp3')) : decode('mp3');
       this.buffers.set(file, request);
     }
     return request;
@@ -129,6 +129,21 @@ export class Mixer {
     ]) {
       this.warm(id, seen);
     }
+  }
+  private speech?: AudioBufferSourceNode;
+  private orderId=0;
+  async order(id:string){
+    const request=++this.orderId;
+    this.speech?.stop();
+    try {
+      const buffer=await this.load('orders/'+id);
+      if(request!==this.orderId || document.hidden)return;
+      const source=this.speech=this.c.createBufferSource();
+      source.buffer=buffer;
+      source.connect(this.buses.sfx);
+      this.duck();
+      source.start();
+    } catch { this.buffers.delete('orders/'+id); }
   }
   private duck() {
     const now = this.c.currentTime;

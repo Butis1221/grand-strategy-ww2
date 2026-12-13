@@ -172,7 +172,9 @@ def credits():
     src='https://github.com/Butis1221/grand-strategy-ww2/blob/main/scripts/render_audio.py'
     (out/'CREDITS.md').write_text('# Original recordings and score\n\nFile | Source | Author | Licence\n---|---|---|---\n'+''.join(
         f'{p.name} | {src} | Grand Strategy contributors (original synthesis) | GPL-3.0-or-later\n'
-        for p in sorted(out.iterdir()) if p.suffix in ['.ogg','.mp3']))
+        for p in sorted(out.iterdir()) if p.suffix in ['.ogg','.mp3'])+''.join(
+        f'orders/{p.name} | https://github.com/espeak-ng/espeak-ng | Grand Strategy contributors (original orders synthesized with eSpeak NG) | GPL-3.0-or-later\n'
+        for p in sorted((out/'orders').glob('*.mp3'))))
 
 if __name__=='__main__' and 'bank' in sys.argv:
     bank()

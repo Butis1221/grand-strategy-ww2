@@ -174,8 +174,8 @@ export async function loadPortraitManifest() {
   } catch { custom = new Set(); }
 }
 export function portraitUrl(gd: GeneralDef): string {
-  if (hasArt('portraits', gd.id)) return artUrl('portraits', gd.id);
   if (custom?.has(gd.id)) return `${import.meta.env.BASE_URL}portraits/${gd.id}.webp`;
+  if (hasArt('portraits', gd.id)) return artUrl('portraits', gd.id);
   let u = cache.get(gd.id);
   if (!u) { u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSvg(gd)); cache.set(gd.id, u); }
   return u;

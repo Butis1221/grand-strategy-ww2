@@ -12,13 +12,13 @@ for (const [id, e] of Object.entries<any>(bank)) {
 for (const ext of ['ogg', 'mp3']) {
   let music = 0,
     sfx = 0;
-  for (const name of readdirSync(root)) {
+  for (const name of readdirSync(root,{recursive:true,encoding:'utf8'})) {
     if (
       /\.(wav|ogg|mp3|m4a|flac|opus)$/i.test(name) &&
       !credits.some((line) => line.startsWith(name + ' | https://') && line.split('|').filter((v) => v.trim()).length === 4)
     )
       throw Error('Missing audio credit ' + name);
-    if (!name.endsWith('.' + ext)) continue;
+    if (!name.endsWith('.' + ext) && !name.startsWith('orders/')) continue;
     const size = statSync(root + name).size;
     if (name.startsWith('score-')) music += size;
     else sfx += size;
