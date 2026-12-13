@@ -17,6 +17,10 @@ export class UnitSprite extends Container {
   selected = false;
   private ring = new Graphics();
   private base = new Graphics();
+  private detail=new Graphics();
+  private direction=1;
+  private home=0;
+  private armour=false;
   private figure = new Sprite();
   private flag = new Sprite();
   private plate = new Graphics();
@@ -31,12 +35,17 @@ export class UnitSprite extends Container {
     this.txt = new Text({ text: '', style: { fontFamily: 'Oswald, sans-serif', fontSize: 9.5, fill: 0xffffff, fontWeight: '600' } });
     this.txt.anchor.set(0.5);
     this.txt.resolution = 3;
-    this.addChild(this.ring, this.base, this.flag, this.figure, this.plate, this.txt, this.marks, this.medals);
+    this.addChild(this.ring, this.base, this.flag, this.figure, this.detail, this.plate, this.txt, this.marks, this.medals);
     this.eventMode = 'none';
     this.draw(u);
   }
 
-  draw(u: Unit) {
+  private appearance='';
+  draw(u: Unit,force=false) {
+    const key=[u.cls,u.equip,u.nation,u.str,u.xp,u.outOfSupply,u.general,u.hero].join('/');
+    if(!force&&key===this.appearance)return;
+    this.appearance=key;
+    this.detail.visible=true;
     const col = NATION_BY_ID[u.nation]?.color ?? 0x777777;
     const painted = this.art.unitImage(u);
     const tex = (painted ?? this.art.unit(u.cls, u.nation, this.cat)) as AnchoredTexture;
@@ -80,6 +89,18 @@ export class UnitSprite extends Container {
       plateY = 17;
     }
 
+    this.home=this.figure.y;
+    this.armour=/tank|^td$|mech/.test(u.cls);
+    this.detail.clear();
+    if(this.cat==='air'&&u.equip!=='me262'){
+      this.detail.ellipse(21,-3,2.6,9).fill({color:0xdaf4ff,alpha:.28}).stroke({color:0xffffff,width:.65});
+    }else if(this.cat==='naval'){
+      this.detail.moveTo(-49,3).quadraticCurveTo(-24,13,31,7).lineTo(25,11)
+        .moveTo(-46,14).lineTo(-21,11).stroke({color:0xc7f4ff,width:1.7});
+    }else if(this.armour){
+      this.detail.circle(0,0,3.6).circle(-3,2,2.4).fill(0x403e39);
+    }
+    this.face(this.direction);
     // strength plate
     const s = Math.max(0, Math.min(1, u.str / 100));
     const c = s > 0.66 ? 0x5fd35f : s > 0.33 ? 0xe8c24a : 0xe0553f;
@@ -135,7 +156,33 @@ export class UnitSprite extends Container {
     else if (this.cat === 'air') this.ring.circle(0, 0, 26).stroke({ color: 0xffe27a, width: 2.5 });
     else this.ring.ellipse(0, 6, 38, 13).stroke({ color: 0xffe27a, width: 2.5 });
   }
-  /** hide flag and portraits when zoomed far out to keep the map readable */
-  setDetail(full: boolean) { this.medals.visible = full; if (this.flag.texture) this.flag.alpha = full ? 1 : 0; }
+  face(dx:number){
+    if(Math.abs(dx)>.1)this.direction=Math.sign(dx);
+    this.figure.scale.x=Math.abs(this.figure.scale.x)*this.direction;
+    this.detail.scale.x=this.direction;
+  }
+  motion(time:number){
+    const phase=time*2+this.unitId*1.7;
+    if(this.cat==='air'){
+      this.figure.y=this.home+Math.sin(phase)*1.9;
+      this.detail.y=this.figure.y;
+      this.detail.alpha=.36+.26*Math.sin(time*38);
+    }else if(this.cat==='naval'){
+      this.figure.rotation=.035*Math.sin(phase);
+      this.figure.y=this.home+.8*Math.cos(phase);
+      this.detail.alpha=.4+.24*Math.sin(phase);
+      this.detail.x=-this.direction*(1+Math.sin(phase))*2;
+    }else if(this.armour){
+      const k=(phase%9)/2.4;
+      this.detail.visible=k<1;
+      this.detail.position.set(-this.direction*(18+9*k),2-18*k);
+      this.detail.scale.set(this.direction*(.6+k),.6+k);
+      this.detail.alpha=.42*Math.max(0,1-k);
+    }
+  }
+  tilt(amount:number){this.figure.rotation=amount*this.direction}
+  recoil(amount:number){this.figure.x=-this.direction*amount}
+  /** Keep leaders and flags readable through the overview transition. */
+  setDetail(full: boolean) { this.medals.visible=true; this.medals.scale.set(full?1:.81); this.flag.alpha=full?1:.92; }
   setDone(done: boolean) { this.figure.alpha = done ? 0.6 : 1; this.base.alpha = done ? 0.75 : 1; }
 }

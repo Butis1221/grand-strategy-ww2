@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Sprite, Text, TilingSprite, FillPattern, type Texture } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text, TilingSprite, FillPattern, Texture, Rectangle } from 'pixi.js';
 import type { GameState } from '../game/types';
 import { MAP, P, LAND, SEA } from '../game/map';
 import { NATION_BY_ID } from '../data/nations';
@@ -75,9 +75,10 @@ export class MapView {
     this.hatch = new FillPattern({ texture: hatchTexture(), repetition: 'repeat' });
     this.glow = glowTexture();
     this.art = new ArtFactory(this.app.renderer);
+    for(const id of ['explosion','smoke','bomb','muzzle','flak','splash'])this.art.image('fx',id);
     this.art.onArt = () => this.refreshArt();
     this.buildStatic();
-    void this.art.loadImages().then(() => { if (this.g && !this.destroyed) this.syncUnits(this.g); });
+    void this.art.loadImages().then(() => { if (this.g && !this.destroyed) this.refreshArt(); });
     this.setupInput();
     this.vignette = new Sprite(vignetteTexture());
     this.vignette.eventMode = 'none';
@@ -271,9 +272,10 @@ export class MapView {
   }
   private hearing=0;
   private combatTurn=-1;
+  private previousBattles:string[]=[];
   private battles:string[]=[];
   private listen(g:GameState){
-    if(g.turn!==this.combatTurn){this.combatTurn=g.turn;this.battles=[]}
+    if(g.turn!==this.combatTurn){this.previousBattles=g.turn===this.combatTurn+1?this.battles:[];this.combatTurn=g.turn;this.battles=[]}
     let nearest=P.berlin, dist=Infinity;
     for(const p of MAP.provinces){
       const d=(p.x-this.cx)**2+(p.y-this.cy)**2;
@@ -281,10 +283,11 @@ export class MapView {
     }
     const winter=isWinter(g)&&(inWinterZone(nearest.id)||nearest.lat>52);
     const sea=nearest.coastal||nearest.kind==='sea';
-    const near=this.battles.filter(id=>this.visible(P[id].x,P[id].y)).length;
+    const activity=this.battles.length?this.battles:this.previousBattles;
+    const near=activity.filter(id=>this.visible(P[id].x,P[id].y)).length;
     const capital=P[NATION_BY_ID[g.player]?.capital??''];
     const threatened=capital?.adj.some(id=>atWar(g,g.player,ctrl(g,id)??''));
-    audio.score.mix((threatened?.55:0)+this.battles.length*.035+near*.13);
+    audio.score.mix((threatened?.55:0)+activity.length*.035+near*.13);
     audio.ambience({sea:sea?.46:0,wind:winter?.82:.18,front:Math.min(1,near*.26),
       countryside:!sea&&!near?.37:0,rain:!winter&&g.turn%7===3?.32:0});
   }
@@ -321,7 +324,7 @@ export class MapView {
     this.L.terrain.alpha = z < 0.35 ? 0.5 : 1;
     const us = Math.max(0.75, Math.min(2.4, 1.03 / Math.pow(z, 0.42)));
     const full = z >= 0.75;
-    for (const s of this.unitSprites.values()) { s.visible=this.visible(s.x,s.y); if(s.visible){s.scale.set(us); s.setDetail(full);} }
+    for (const s of this.unitSprites.values()) { s.visible=this.visible(s.x,s.y); if(s.visible){s.scale.set(us); s.setDetail(full);s.motion(this.selectPulse);} }
     for (const c of this.cityNodes) {c.visible=this.visible(c.x,c.y); c.scale.set(us*.9);}
     this.layoutLabels(us*.9);
     // selection pulse
@@ -340,13 +343,27 @@ export class MapView {
   // ------------------------------------------------------------------ dynamic state
   setLang(l: Lang) { this.lang = l; if (this.g) this.drawLabels(this.g); }
 
+  private ownership='';
+  private diplomacy='';
   syncAll(g: GameState) {
     this.g = g;
     if (!this.ready) return;
+    this.wrecks=this.wrecks.filter(({mark,turn})=>{
+      mark.alpha=1-(g.turn-turn)/3;
+      if(mark.alpha>0)return true;
+      mark.destroy();
+      return false;
+    });
     this.atlas.winter(g);
-    this.drawOwnership(g);
-    this.drawBorders(g);
-    this.drawLabels(g);
+    const ownership=LAND.map(id=>g.provinces[id].ctrl+'/'+g.provinces[id].owner).join(',');
+    const diplomacy=g.wars.join(',');
+    if(this.ownership!==ownership){
+      this.drawOwnership(g);
+      this.drawLabels(g);
+    }
+    if(this.ownership!==ownership||this.diplomacy!==diplomacy)this.drawBorders(g);
+    this.ownership=ownership;
+    this.diplomacy=diplomacy;
     this.syncUnits(g);
   }
 
@@ -522,18 +539,38 @@ export class MapView {
     }
     this.buildCities();
     const g = this.g;
-    if (g) for (const [id, s] of this.unitSprites) { const u = g.units[id]; if (u) s.draw(u); }
+    if (g) for (const [id, s] of this.unitSprites) { const u = g.units[id]; if (u) s.draw(u,true); }
   }
 
   syncUnits(g: GameState) {
     const alive = new Set<number>();
+    const placed:UnitSprite[]=[];
+    const units=Object.values(g.units);
+    const enemies=new Map<string,Set<string>>();
+    for(const nation of new Set(units.map(u=>u.nation)))enemies.set(nation,new Set(Object.keys(g.nations).filter(n=>atWar(g,nation,n))));
     for (const u of Object.values(g.units)) {
       alive.add(u.id);
       let s = this.unitSprites.get(u.id);
       if (!s) { s = new UnitSprite(u, this.art); this.unitSprites.set(u.id, s); this.L.units.addChild(s); }
       else s.draw(u);
       const pos = this.unitPos(g, u.id);
-      s.position.set(pos.x, pos.y);
+      const close=placed.filter(other=>Math.abs(pos.x-other.x)<46&&Math.abs(pos.y-other.y)<43);
+      if(close.length){
+        const dx=pos.x>=close[0].x?1:-1;
+        pos.x+=dx*Math.min(19,10+close.length*3);
+        pos.y+=pos.y>=close[0].y?10:-10;
+      }
+      s.position.set(pos.x,pos.y);
+      placed.push(s);
+      let nearest=Infinity,dx=1;
+      for(const enemy of units){
+        if(!enemies.get(u.nation)?.has(enemy.nation))continue;
+        const p=P[enemy.prov];
+        if(!p)continue;
+        const d=(p.x-s.x)**2+(p.y-s.y)**2;
+        if(d<nearest){nearest=d;dx=p.x-s.x}
+      }
+      s.face(dx);
       s.setDone(u.nation === g.player && (u.acted || u.moved >= 99));
     }
     for (const [id, s] of this.unitSprites) if (!alive.has(id)) { s.destroy(); this.unitSprites.delete(id); }
@@ -623,7 +660,8 @@ export class MapView {
         try { await this.playOne(fx[i], g); } catch (e) { console.warn('fx failed', e); }
       }
     } finally { this.speed = saved; }
-    this.syncAll(g);
+    if(!quick)this.syncAll(g);
+    else this.syncUnits(g);
   }
 
   private async playOne(f: Fx, g: GameState) {
@@ -639,10 +677,19 @@ export class MapView {
         const moving=d&&u?[audio.play(engine,this.soundAt(s))]:[];
         if(d&&u&&/tank|^td$|mech/.test(u.cls))moving.push(audio.play('tracks',this.soundAt(s)));
         if(d&&engine==='marine')audio.play(u?.cls==='ss'?'klaxon':'horn',this.soundAt(s));
+        let lastTrail=-1;
         await this.tween(d, k => {
           const seg = Math.min(pts.length - 2, Math.floor(k * (pts.length - 1)));
           const local = k * (pts.length - 1) - seg;
           const a = pts[Math.max(0, seg)], b = pts[Math.min(pts.length - 1, seg + 1)];
+          s.face(b.x-a.x);
+          if(d){
+            s.tilt(-.075*Math.sin(Math.PI*k));
+            if(k-lastTrail>.12&&engine!=='march'&&s.cat!=='air'){
+              this.wake(s.x,s.y,s.cat==='naval',isWinter(g)&&inWinterZone(f.path[0]));
+              lastTrail=k;
+            }
+          }
           const e = ease(local);
           s.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
           moving.forEach(h=>h.follow(this.soundAt(s),s.cat==='air'?k:undefined));
@@ -652,6 +699,7 @@ export class MapView {
       }
       case 'capture': {
         const p = P[f.prov];
+        this.ownership="";
         this.colorProv(g, f.prov, f.by);
         if (!this.visible(p.x, p.y) || this.speed >= 4) return;
         audio.play(p.capital?'capture':p.city?'collapse':'stamp',this.soundAt(p));
@@ -664,7 +712,7 @@ export class MapView {
       case 'combat': {
         const from = P[f.from], to = P[f.to];
         if (!from || !to) return;
-        if(this.combatTurn!==g.turn){this.combatTurn=g.turn;this.battles=[]}
+        if(this.combatTurn!==g.turn){this.previousBattles=g.turn===this.combatTurn+1?this.battles:[];this.combatTurn=g.turn;this.battles=[]}
         this.battles.push(f.to);
         const show = this.visible(to.x, to.y) || this.visible(from.x, from.y);
         if (!show || this.speed >= 4) { this.refreshUnit(g, f.att); this.refreshUnit(g, f.def); return; }
@@ -672,18 +720,36 @@ export class MapView {
         const a = as ? { x: as.x, y: as.y } : { x: from.x, y: from.y };
         const tgt = this.unitSprites.get(f.def);
         const b = tgt ? { x: tgt.x, y: tgt.y } : { x: to.x, y: to.y };
+        as?.face(b.x-a.x);
+        tgt?.face(a.x-b.x);
+        if(f.kind==='land'||f.kind==='ranged'||f.kind==='naval')this.firing(as,a,b,f.kind==='land');
         if (f.kind === 'air' || f.kind === 'bomb') {
           const aircraft=g.units[f.att];
           const flight=audio.play(aircraft?motor(aircraft):'fighter',this.soundAt(a));
           if(aircraft?.equip.startsWith('ju87'))audio.play('siren',this.soundAt(a));
           audio.play(f.kind==='bomb'?'bomb':'dive',this.soundAt(b));
-          const plane = new Graphics();
+          const tex=aircraft&&this.art.unitImage(aircraft);
+          const plane=tex?new Sprite(tex):new Graphics();
+          if(plane instanceof Graphics){
           plane.poly([0, -9, 2, -2, 11, 1, 11, 3, 2, 2, 1, 8, 4, 10, -4, 10, -1, 8, -2, 2, -11, 3, -11, 1, -2, -2]).fill({ color: 0x1b1b1b }).stroke({ color: 0xffffff, width: 0.8, alpha: 0.6 });
           plane.rotation = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
           plane.scale.set(1.3);
+          }else{
+            plane.anchor.set(.5);
+            plane.scale.set((b.x<a.x?-1:1)*74/plane.texture.width,74/plane.texture.width);
+          }
           this.L.fx.addChild(plane);
           await this.tween(this.dur(420), k => { plane.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),k*.5); });
-          if (f.intercept) { audio.play('flak',this.soundAt(b)); audio.play('strafe',this.soundAt(plane)); this.burst(b.x, b.y - 20, 0xffd060, 6, 10); }
+          if(plane instanceof Sprite)plane.scale.x*=-1;
+          else plane.rotation+=Math.PI;
+          if (f.intercept) { this.sheet('flak',b.x,b.y-20,48); audio.play('flak',this.soundAt(b)); audio.play('strafe',this.soundAt(plane)); this.burst(b.x, b.y - 20, 0xffd060, 6, 10); }
+          if(f.kind==='bomb'){
+            const bomb=new Graphics().ellipse(0,0,2.7,6).fill(0x302f26).stroke({color:0xffda8d,width:1});
+            this.L.fx.addChild(bomb);
+            await this.tween(this.dur(195),k=>bomb.position.set(b.x,b.y-40*(1-k*k)),()=>bomb.destroy());
+            this.sheet('bomb',b.x,b.y,80);
+            for(const dir of [-1,1])void this.tween(dir<0?108:215,()=>{},()=>this.explosion(b.x+dir*22,b.y+dir*7,.72));
+          }
           audio.play(f.kind==='bomb'?'large':'strafe',this.soundAt(b));
           if(f.kind==='bomb')for(const delay of [108,215])audio.play('impact',{...this.soundAt(b),delay});
           this.explosion(b.x, b.y, 1.1);
@@ -698,6 +764,7 @@ export class MapView {
           this.L.fx.addChild(shell);
           await this.tween(this.dur(380), k => { shell.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 50); }, () => shell.destroy());
           audio.play(shot==='torpedo'?'underwater':f.kind==='naval'?'splash':'impact',this.soundAt(b));
+          if(f.kind==='naval')this.splash(b.x+12,b.y);
           this.explosion(b.x, b.y, 1.2);
         } else {
           audio.play(volley(g.units[f.att]),this.soundAt(a));
@@ -721,6 +788,8 @@ export class MapView {
         this.unitSprites.delete(f.unit);
         if (!this.visible(s.x, s.y) || this.speed >= 4) { s.destroy(); return; }
         audio.play(s.cat==='naval'?'large':Math.random()<.35?'cookoff':'explosion',this.soundAt(s));
+        if(s.cat==='land')this.wreck(s.x,s.y,g.turn);
+        else if(s.cat==='naval')this.splash(s.x,s.y);
         this.explosion(s.x, s.y, 1.6);
         await this.tween(this.dur(300), k => { s.alpha = 1 - k; s.scale.set(s.scale.x * (1 - k * 0.04)); s.rotation = k * 0.4; }, () => s.destroy());
         break;
@@ -749,7 +818,91 @@ export class MapView {
     if (s && u) s.draw(u);
   }
 
+  private wrecks:{mark:Graphics;turn:number}[]=[];
+  private wreck(x:number,y:number,turn:number){
+    const mark=new Graphics();
+    mark.ellipse(x,y,19,7).fill({color:0x291f19,alpha:.55});
+    mark.poly([x-14,y,x-8,y-7,x+4,y-6,x+13,y+1,x+8,y+4,x-11,y+3]).fill(0x362924);
+    mark.moveTo(x-8,y-6).lineTo(x-2,y-5).lineTo(x+2,y-3).stroke({color:0xcc6733,width:1.8});
+    this.L.units.addChildAt(mark,0);
+    this.wrecks.push({mark,turn});
+    for(let i=0;i<7;i++){
+      const smoke=new Graphics().circle(0,0,5+i*.8).fill(0x2d2927);
+      this.L.fx.addChild(smoke);
+      void this.tween(1750,k=>{
+        const t=Math.max(0,k*1.6-i*.095);
+        smoke.position.set(x+15*t+4*Math.sin(t*8+i),y-t*60);
+        smoke.alpha=t>0?.58*Math.max(0,1-t):0;
+        smoke.scale.set(.45+t*1.35);
+      },()=>smoke.destroy());
+    }
+  }
+  private sheet(id:string,x:number,y:number,size:number){
+    const tex=this.art.image('fx',id);
+    if(!tex)return false;
+    const w=tex.width/8;
+    const frames=Array.from({length:8},(_,i)=>new Texture({source:tex.source,frame:new Rectangle(i*w,0,w,tex.height)}));
+    const sprite=new Sprite(frames[0]);
+    sprite.anchor.set(.5);
+    sprite.position.set(x,y);
+    sprite.scale.set(size/w);
+    this.L.fx.addChild(sprite);
+    void this.tween(445,k=>{sprite.texture=frames[Math.min(7,Math.floor(k*8))]},()=>{
+      sprite.destroy();
+      frames.forEach(f=>f.destroy(false));
+    });
+    return true;
+  }
+  private wake(x:number,y:number,water:boolean,snow:boolean){
+    const puff=new Graphics();
+    if(water)puff.ellipse(0,0,9,3).stroke({color:0xdff8ff,width:1.8});
+    else puff.circle(0,0,4).circle(-4,-2,3).fill(snow?0xf0faff:0xc6a16a);
+    puff.position.set(x,y+8);
+    this.L.fx.addChild(puff);
+    void this.tween(440,k=>{
+      puff.scale.set(.6+k*1.6);
+      puff.alpha=.66*(1-k);
+      if(!water)puff.y=y+8-k*12;
+    },()=>puff.destroy());
+  }
+  private firing(sprite:UnitSprite|undefined,a:{x:number;y:number},b:{x:number;y:number},tracers:boolean){
+    const dir=b.x<a.x?-1:1, x=a.x+dir*21, y=a.y-5;
+    if(!this.sheet('muzzle',x,y,42)){
+      const fire=new Graphics().poly([0,-3,9,-7,7,-2,24,0,8,2,12,8,0,3]).fill(0xffce50)
+        .poly([0,-2,13,0,0,2]).fill(0xfffee7);
+      fire.position.set(x,y);
+      fire.scale.x=dir;
+      fire.blendMode='add';
+      this.L.fx.addChild(fire);
+      void this.tween(135,k=>{fire.alpha=1-k},()=>fire.destroy());
+    }
+    if(sprite)void this.tween(175,k=>{if(!sprite.destroyed)sprite.recoil(6*Math.sin(k*Math.PI))});
+    if(tracers)for(let i=0;i<3;i++){
+      const line=new Graphics().moveTo(0,0).lineTo((b.x-x)*.23,(b.y-y)*.23).stroke({color:0xffdf80,width:1.7});
+      this.L.fx.addChild(line);
+      void this.tween(225,k=>{
+        const t=k*1.6-i*.26;
+        line.visible=t>=0&&t<=.8;
+        line.position.set(x+(b.x-x)*t,y+(b.y-y)*t+i*3);
+      },()=>line.destroy());
+    }
+  }
+  private splash(x:number,y:number){
+    if(this.sheet('splash',x,y-16,74))return;
+    for(let i=-2;i<=2;i++){
+      const drop=new Graphics().ellipse(0,0,3,12).fill(0xc4efff);
+      drop.rotation=i*.21;
+      this.L.fx.addChild(drop);
+      void this.tween(510,k=>{
+        drop.position.set(x+i*10*k,y-(39-6*Math.abs(i))*Math.sin(Math.PI*k));
+        drop.alpha=1-k;
+      },()=>drop.destroy());
+    }
+  }
+
   private explosion(x: number, y: number, size = 1) {
+    if(this.sheet('explosion',x,y,78*size))return;
+    this.sheet('smoke',x,y-14,58*size);
     const flash = new Sprite(this.glow);
     flash.anchor.set(0.5); flash.position.set(x, y); flash.blendMode = 'add';
     this.L.fx.addChild(flash);
