@@ -289,7 +289,8 @@ export class ArtFactory {
   private loading = new Set<string>();
   private pending?: number;
   /** called (debounced) whenever newly loaded painted art should replace code-drawn art */
-  onArt?: () => void;
+  private changed = new Set<ArtGroup>();
+  onArt?: (groups: Set<ArtGroup>) => void;
   constructor(private renderer: Renderer) {}
 
   /** Painted texture if loaded; otherwise starts loading it and returns undefined. */
@@ -302,7 +303,13 @@ export class ArtFactory {
     Assets.load<Texture>({ src: artUrl(group, id), data: { autoGenerateMipmaps: true, scaleMode: 'linear' } })
       .then(tex => {
         this.imgs.set(key, tex);
-        if (this.pending === undefined) this.pending = window.setTimeout(() => { this.pending = undefined; this.onArt?.(); }, 100);
+        this.changed.add(group);
+        if (this.pending === undefined) this.pending = window.setTimeout(() => {
+          const groups = this.changed;
+          this.changed = new Set();
+          this.pending = undefined;
+          this.onArt?.(groups);
+        }, 100);
       })
       .catch(() => undefined);
     return undefined;

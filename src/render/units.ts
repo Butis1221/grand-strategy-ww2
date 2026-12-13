@@ -40,6 +40,10 @@ export class UnitSprite extends Container {
     this.draw(u);
   }
 
+  refreshFigure(u: Unit) {
+    const painted = this.art.unitImage(u);
+    if (painted && this.figure.texture !== painted) this.draw(u, true);
+  }
   private appearance='';
   draw(u: Unit,force=false) {
     const key=[u.cls,u.equip,u.nation,u.str,u.xp,u.outOfSupply,u.general,u.hero].join('/');

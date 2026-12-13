@@ -23,6 +23,10 @@ measure = """async action=>{
   if(action==='turn'){
     gs.setState({events:[]});
     await gs.getState().endTurn();
+    // Include the render immediately after the last state reconciliation.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    if(v.unitSprites.size!==Object.keys(g.units).length)throw Error('Missing unit sprites');
   }else{
     const path=['paris','berlin','moskva','koenigsberg','breslau'];
     for(const place of path){

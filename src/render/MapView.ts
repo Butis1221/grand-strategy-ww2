@@ -76,9 +76,22 @@ export class MapView {
     this.glow = glowTexture();
     this.art = new ArtFactory(this.app.renderer);
     for(const id of ['explosion','smoke','bomb','muzzle','flak','splash'])this.art.image('fx',id);
-    this.art.onArt = () => this.refreshArt();
+    this.art.onArt = groups => {
+      if(this.destroyed)return;
+      if(groups.has('terrain'))this.refreshTerrain();
+      if(groups.has('cities')||groups.has('landmarks'))this.buildCities();
+      if(groups.has('units')||groups.has('generic')||groups.has('soldiers')){
+        for(const [id,s] of this.unitSprites){
+          const unit=this.g?.units[id];
+          if(unit)s.refreshFigure(unit);
+        }
+      }
+    };
     this.buildStatic();
-    void this.art.loadImages().then(() => { if (this.g && !this.destroyed) this.refreshArt(); });
+    void this.art.loadImages().then(() => { if(!this.destroyed)for(const [id,s] of this.unitSprites){
+      const u=this.g?.units[id];
+      if(u)s.draw(u,true);
+    } });
     this.setupInput();
     this.vignette = new Sprite(vignetteTexture());
     this.vignette.eventMode = 'none';
@@ -273,11 +286,20 @@ export class MapView {
     return {x:2*(x-this.cx)*this.zoom/this.app.screen.width,y:2*(y-this.cy)*this.zoom/this.app.screen.height,zoom:this.zoom};
   }
   private hearing=0;
+  private deferred=false;
   private combatTurn=-1;
   private previousBattles:string[]=[];
   private battles:string[]=[];
+  private noteBattle(g:GameState,location?:string){
+    if(g.turn!==this.combatTurn){
+      this.previousBattles=g.turn===this.combatTurn+1?this.battles:[];
+      this.combatTurn=g.turn;
+      this.battles=[];
+    }
+    if(location)this.battles.push(location);
+  }
   private listen(g:GameState){
-    if(g.turn!==this.combatTurn){this.previousBattles=g.turn===this.combatTurn+1?this.battles:[];this.combatTurn=g.turn;this.battles=[]}
+    this.noteBattle(g);
     let nearest=P.berlin, dist=Infinity;
     for(const p of MAP.provinces){
       const d=(p.x-this.cx)**2+(p.y-this.cy)**2;
@@ -356,6 +378,7 @@ export class MapView {
       mark.destroy();
       return false;
     });
+    this.deferred=false;
     this.atlas.winter(g);
     const ownership=LAND.map(id=>g.provinces[id].ctrl+'/'+g.provinces[id].owner).join(',');
     const diplomacy=g.wars.join(',');
@@ -454,23 +477,46 @@ export class MapView {
   private layoutLabels(scale:number){
     if(Math.abs(this.labelZoom-this.zoom)<.025)return;
     this.labelZoom=this.zoom;
-    const boxes:number[][]=[];
+    // A label only competes with the labels and unit anchors in its grid cells.
+    const cells = new Map<number, number[][]>();
+    const occupy = (left:number, right:number, top:number, bottom:number, force=false) => {
+      const keys:number[]=[];
+      for(let row=Math.floor(top/96);row<=Math.floor(bottom/96);row++){
+        for(let col=Math.floor(left/96);col<=Math.floor(right/96);col++){
+          const key=row*128+col;
+          keys.push(key);
+          if(force)continue;
+          for(const [l,r,t,b] of cells.get(key)??[]){
+            if(right>l&&left<r&&bottom>t&&top<b)return false;
+          }
+        }
+      }
+      const box=[left,right,top,bottom];
+      for(const key of keys){
+        const group=cells.get(key);
+        if(group)group.push(box);
+        else cells.set(key,[box]);
+      }
+      return true;
+    };
     for(const s of this.unitSprites.values()){
-      boxes.push([s.x-25*scale,s.x+25*scale,s.y-29*scale,s.y+22*scale]);
+      occupy(s.x-25*scale,s.x+25*scale,s.y-29*scale,s.y+22*scale,true);
     }
     for(const t of this.cityLabels){
+      const small=t.label==='province';
+      if(small&&this.zoom<=1.25){t.visible=false;continue}
       if(!this.labelHomes.has(t))this.labelHomes.set(t,t.y);
       t.y=this.labelHomes.get(t)!;
-      const x=t.parent!.x,y=t.parent!.y+t.y*scale,w=t.width*scale*.5+3,h=t.height*scale+3;
-      t.visible=(t.label!=='province'||this.zoom>1.25)&&!boxes.some(([l,r,a,b])=>x+w>l&&x-w<r&&y>a&&y-h<b);
-      if(!t.visible&&t.label!=='province'){
+      const x=t.parent!.x,w=t.width*scale*.5+3,h=t.height*scale+3;
+      const fits=()=>{
+        const y=t.parent!.y+t.y*scale;
+        return occupy(x-w,x+w,y-h,y);
+      };
+      t.visible=fits();
+      if(!t.visible&&!small){
         t.y-=15;
-        const adjusted=y-15*scale;
-        t.visible=!boxes.some(([l,r,a,b])=>x+w>l&&x-w<r&&adjusted>a&&adjusted-h<b);
-        if(t.visible){boxes.push([x-w,x+w,adjusted-h,adjusted]);continue}
-        t.y+=15;
+        t.visible=fits();
       }
-      if(t.visible)boxes.push([x-w,x+w,y-h,y]);
     }
   }
   private buildCities() {
@@ -528,7 +574,7 @@ export class MapView {
   }
 
   /** New painted textures arrived: rebuild towns and redraw unit figures in place. */
-  private refreshArt() {
+  private refreshTerrain() {
     if (this.destroyed) return;
     for(const [sprite,kind,w] of this.marks){
       const tex=this.art.image('terrain',kind);
@@ -539,17 +585,18 @@ export class MapView {
       sprite.tint=0xffffff;
       sprite.alpha=kind==='P'?.22:.56;
     }
-    this.buildCities();
-    const g = this.g;
-    if (g) for (const [id, s] of this.unitSprites) { const u = g.units[id]; if (u) s.draw(u,true); }
+
   }
 
   syncUnits(g: GameState) {
     const alive = new Set<number>();
     const placed:UnitSprite[]=[];
     const units=Object.values(g.units);
-    const enemies=new Map<string,Set<string>>();
-    for(const nation of new Set(units.map(u=>u.nation)))enemies.set(nation,new Set(Object.keys(g.nations).filter(n=>atWar(g,nation,n))));
+    const enemies = new Map<string, typeof units>();
+    for (const nation of new Set(units.map(u=>u.nation))) {
+      const hostile = new Set(Object.keys(g.nations).filter(n=>atWar(g,nation,n)));
+      enemies.set(nation,units.filter(u=>hostile.has(u.nation)));
+    }
     for (const u of Object.values(g.units)) {
       alive.add(u.id);
       let s = this.unitSprites.get(u.id);
@@ -565,8 +612,7 @@ export class MapView {
       s.position.set(pos.x,pos.y);
       placed.push(s);
       let nearest=Infinity,dx=1;
-      for(const enemy of units){
-        if(!enemies.get(u.nation)?.has(enemy.nation))continue;
+      for(const enemy of enemies.get(u.nation)??[]){
         const p=P[enemy.prov];
         if(!p)continue;
         const d=(p.x-s.x)**2+(p.y-s.y)**2;
@@ -644,26 +690,35 @@ export class MapView {
   }
   private dur(ms: number) { return this.speed >= 4 ? 0 : ms / (this.speed === 1 ? 0.7 : this.speed === 2 ? 1.3 : 2.4); }
 
+  flushDeferred(g:GameState) {
+    if(this.deferred)this.syncAll(g);
+  }
+
   /** Animate effects. Consecutive moves run in parallel; `quick` resolves everything instantly. */
   async play(fx: Fx[], g: GameState, quick = false) {
     this.g = g;
-    const saved = this.speed;
-    if (quick) this.speed = 4;
-    try {
-      for (let i = 0; i < fx.length; i++) {
-        if (this.destroyed) return;
-        if (fx[i].type === 'move') {
-          const batch: Fx[] = [];
-          while (i < fx.length && fx[i].type === 'move') batch.push(fx[i++]);
-          i--;
-          await Promise.all(batch.map(f => this.playOne(f, g).catch(e => console.warn('fx failed', e))));
-          continue;
-        }
-        try { await this.playOne(fx[i], g); } catch (e) { console.warn('fx failed', e); }
+    // Consecutive unseen nations mutate the same campaign state. Reconcile their
+    // sprites once, immediately before the next visible replay or turn sync.
+    if (quick) {
+      for (const f of fx) {
+        if (f.type === 'combat') this.noteBattle(g,f.to);
+        if (f.type === 'capitulate') audio.sfx('capitulate');
       }
-    } finally { this.speed = saved; }
-    if(!quick)this.syncAll(g);
-    else this.syncUnits(g);
+      this.deferred = true;
+      return;
+    }
+    for (let i = 0; i < fx.length; i++) {
+      if (this.destroyed) return;
+      if (fx[i].type === 'move') {
+        const batch: Fx[] = [];
+        while (i < fx.length && fx[i].type === 'move') batch.push(fx[i++]);
+        i--;
+        await Promise.all(batch.map(f => this.playOne(f, g).catch(e => console.warn('fx failed', e))));
+        continue;
+      }
+      try { await this.playOne(fx[i], g); } catch (e) { console.warn('fx failed', e); }
+    }
+    if(fx.at(-1)?.type!=='sync')this.syncAll(g);
   }
 
   private async playOne(f: Fx, g: GameState) {
@@ -714,8 +769,7 @@ export class MapView {
       case 'combat': {
         const from = P[f.from], to = P[f.to];
         if (!from || !to) return;
-        if(this.combatTurn!==g.turn){this.previousBattles=g.turn===this.combatTurn+1?this.battles:[];this.combatTurn=g.turn;this.battles=[]}
-        this.battles.push(f.to);
+        this.noteBattle(g,f.to);
         const show = this.visible(to.x, to.y) || this.visible(from.x, from.y);
         if (!show || this.speed >= 4) { this.refreshUnit(g, f.att); this.refreshUnit(g, f.def); return; }
         const as = this.unitSprites.get(f.att);

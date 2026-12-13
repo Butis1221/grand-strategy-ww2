@@ -209,8 +209,18 @@ export const useStore = create<Store>((set, get) => ({
     set({ busy: true, panel: null });
     audio.sfx('turn');
     const order = NATIONS.map(n => n.id).filter(id => g.nations[id]?.alive && id !== g.player);
+    // Share long runs of instant AI actions with the renderer. Decisions and
+    // nation order stay synchronous within each country's turn.
+    let deadline = performance.now() + 5;
+    const nextFrame = async () => {
+      if (get().view && !document.hidden) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      deadline = performance.now() + 5;
+    };
     for (const n of order) {
-      if (!get().g) return;
+      if (performance.now() > deadline) await nextFrame();
+      if (get().g !== g) return;
+      // Preserve the pre-action positions used by the next visible replay.
+      if (atWar(g, g.player, n) || allied(g, g.player, n)) get().view?.flushDeferred(g);
       set({ busyNation: n });
       const fx: Fx[] = [];
       try { runAI(g, n, fx); } catch (e) { console.error('AI', n, e); }
@@ -224,12 +234,14 @@ export const useStore = create<Store>((set, get) => ({
         view.speed = sp;
       }
     }
+    get().view?.flushDeferred(g);
     set({ busyNation: null });
+    await nextFrame();
+    if (get().g !== g) return;
     const fx: Fx[] = [];
     const shown = startNewTurn(g, fx);
     await get().play(fx);
     rebuildIdx(g);
-    get().view?.syncAll(g);
     set({ busy: false, events: [...new Set([...get().events, ...shown])] });
     if (shown.length) audio.sfx('news');
     saveGame(g);

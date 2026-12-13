@@ -33,3 +33,9 @@ All 234 mono variants were mastered by category with a decoded true-peak check. 
 Six original eight-frame animations now cover ground explosions, smoke, muzzle flashes, flak, bomb impacts and water columns. Rebuild with `CHROME=/path/to/chrome node scripts/render_fx.mjs /tmp/fx.zip` then import as an art archive. The renderer reuses frame textures and mirrors the muzzle strip. [The test scene](screens/effects.png) deliberately displays all six effects together for inspection. The pack now has 274 entries with 390 missing illustrations and 10 redraws in the updated queue.
 
 Run `python3 scripts/benchmark_map.py` against the production preview, with CHROME set if needed. The test uses two viewport sizes on the same computer. On Apple M1 the 1280 × 760 run reached 60 fps during continuous panning and 58.6 fps on the first speed-three turn, with some 33 ms frames. The 25 Mbps, 40 ms latency profile reached the cold menu in 1.24 seconds. The narrow 844 × 390 layout ran at 60.1 fps during panning and 58.8 during the turn. Real phone performance is unverified.
+
+## Turn rendering · 2026-12-13
+
+Asset callbacks now refresh the affected art groups. Label collision checks use a spatial grid. The renderer batches changes from consecutive instant AI replays and yields between nations when it has used the frame budget. Rules, AI decisions and nation order are unchanged.
+
+The benchmark now includes two frames after the last AI action and verifies the final sprite count. On M1 at 1280 × 760, the menu appeared in 1.25 seconds under the 25 Mbps profile. Panning averaged 60.2 fps, with 206 draws per frame and an estimated 61.4 MiB for the atlas. The speed-three turn averaged 59.7 fps with 296 draws per frame. The 844 × 390 high-DPI viewport averaged 60.1 and 59.7 fps respectively. Both turns still had a 33 ms outlier. The 100-turn simulation, integrity check and production build passed.
