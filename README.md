@@ -72,3 +72,13 @@ Run `npm run dev` and visit `/?audiolab` for isolated sounds and scenarios. See 
 For a visual refresh, run `npm run build:water` to rebuild river and lake geometry in the existing map. The relief pipeline also uses the existing province geometry. Reserve `npm run build:map` for province edits. A full rebuild of the original Voronoi map can produce different adjacency lists across environments. Review changes to the province data before accepting a full rebuild.
 
 The rivers and lakes are from [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/). Both ZIPs are checked in for offline map builds. For relief, extract [HYP_HR_SR_OB_DR](https://naturalearth.s3.amazonaws.com/10m_raster/HYP_HR_SR_OB_DR.zip) into a temporary directory alongside copies of both ne_10m ZIPs. Run `NE_DATA=/path/to/directory python3 scripts/build_relief.py` with the map packages listed above. Rasterio uses GDAL to project the 1:10m relief. Natural Earth data are [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+
+## Command and recruitment
+
+Click a figure, its portrait or the unit card to select it. Repeated province clicks cycle the stack. Hover over a target to see estimated losses and active combat bonuses. Click a trait in the roster for its trigger, or use the music note to preview a spoken command.
+
+Generals and heroes earn 5 XP per attack, 4 on defence and 8 extra on a kill. Progress is saved by leader ID. Every 30 XP adds a level up to 10. Every 60 XP adds a star up to 5. Each star adds 3 percentage points to attack and defence, each additional level adds 2, and each relevant rating adds 4. Mobile attackers also get 2 points per manoeuvre rating after moving. Logistics adds to organisation recovery. Class and situational bonuses apply before the damage curve and random variation.
+
+Only cities and capitals can recruit. Ships need a port city. Industry is reduced by infrastructure damage, and the production list shows each requirement and number of eligible sites. Land and air use separate slots. Allied hosting for exiles and the US follows the same requirements.
+
+The 162 portrait illustrations include 40 original vector studies and 122 painted illustrations. They are artistic interpretations. The 162 short voice lines use original text synthesized with eSpeak NG, with variations in language, voice, pitch and speed. No historical recordings or voice cloning were used.

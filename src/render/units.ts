@@ -54,6 +54,9 @@ export class UnitSprite extends Container {
     const painted = this.art.unitImage(u);
     const tex = (painted ?? this.art.unit(u.cls, u.nation, this.cat)) as AnchoredTexture;
     this.figure.texture = tex;
+    // Shared export models keep their silhouette, with a national colour wash.
+    const liveries:Record<string,number>={GER:0xc2cfea,SOV:0xb9df95,ENG:0xffdfad,USA:0xd9dbad,FRA:0xcbebff,ITA:0xffcc94,POL:0xeed293,FIN:0xcdeaff};
+    this.figure.tint=painted && /tank|^td$/.test(u.cls) ? liveries[u.nation]??shade(col,1.55) : 0xffffff;
     if (painted) this.figure.anchor.set(0.5, ART_ANCHOR[this.cat]);
     else this.figure.anchor.set(tex.ox ?? 0.5, tex.oy ?? 0.5);
     /** painted canvases are scaled to a fixed width in map units */
@@ -139,7 +142,7 @@ export class UnitSprite extends Container {
     back.circle(0, 1.5, r + 2.2).fill({ color: 0x000000, alpha: 0.4 });
     back.circle(0, 0, r + 2).fill({ color: ring }).stroke({ color: 0x3a2a08, width: 1 });
     m.addChild(back);
-    const tex = this.art.portraits.get(id);
+    const tex = this.art.portrait(id);
     if (tex) {
       const p = new Sprite(tex);
       p.anchor.set(0.5); p.width = r * 2; p.height = r * 2;

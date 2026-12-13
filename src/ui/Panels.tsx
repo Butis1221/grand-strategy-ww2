@@ -10,6 +10,8 @@ import { EVENTS, EVENT_BY_ID } from '../data/events';
 import { atWar, allied, faction, controlledBy, unitsOf } from '../game/state';
 import { EquipStats, Flag, LeaderCard, Modal, Specs } from './common';
 import type { Category, Equipment, Lang } from '../game/types';
+import {requirement,perk} from '../game/command';
+import {hasArt,artUrl} from '../art/assets';
 import { audio } from '../audio/audio';
 
 function EquipRow({ e, lang, right, open, onToggle }: { e: Equipment; lang: Lang; right?: React.ReactNode; open: boolean; onToggle: () => void }) {
@@ -17,13 +19,15 @@ function EquipRow({ e, lang, right, open, onToggle }: { e: Equipment; lang: Lang
     <div className={`equip ${open ? 'open' : ''}`}>
       <div className="equip-head" onClick={onToggle}>
         <span className="cls">{tx(CLASSES[e.cls].short, lang)}</span>
-        <span className="ename">{e.name}</span>
+        <span className="ename">{e.name}<small className="doctrine">{requirement(e.cls,lang)}</small></span>
         <span className="flags">{e.nations.slice(0, 4).map(n => <Flag key={n} id={n} size={11} />)}</span>
         <span className="year">{e.from.slice(0, 4)}</span>
         {right}
       </div>
       {open && (
         <div className="equip-body">
+          {hasArt('units',e.id) && <img className="model large" src={artUrl('units',e.id)} alt={e.name}/>}
+          <div className="doctrine">{perk(e.cls,lang)}</div>
           <p>{tx(e.info, lang)}</p>
           <div className="two-col"><EquipStats e={e} lang={lang} /><Specs e={e} lang={lang} /></div>
         </div>
@@ -60,8 +64,8 @@ export function BuildPanel() {
           const can = funds >= cost && sites > 0;
           return (
             <EquipRow key={e.id} e={e} lang={lang} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)}
-              right={<button className={`btn small ${buildEquip === e.id ? 'primary' : ''}`} disabled={!can} title={!sites ? t('noSites', lang) : funds < cost ? t('notEnoughFunds', lang) : ''}
-                onClick={ev => { ev.stopPropagation(); audio.sfx('click'); chooseBuild(buildEquip === e.id ? null : e.id); }}>💰{cost}</button>} />
+              right={<div><button className={`btn small ${buildEquip === e.id ? 'primary' : ''}`} disabled={!can} title={!sites ? t('noSites', lang) : funds < cost ? t('notEnoughFunds', lang) : ''}
+                onClick={ev => { ev.stopPropagation(); audio.sfx('click'); chooseBuild(buildEquip === e.id ? null : e.id); }}>💰{cost}</button><small className="sites">{sites} {t('sites',lang)}</small></div>} />
           );
         })}
         {!list.length && <div className="muted pad">—</div>}
@@ -85,16 +89,18 @@ export function GeneralsPanel() {
       <div className="drawer-head"><h2>{t('generals', lang)}</h2><button className="x" onClick={() => set({ panel: null })}>✕</button></div>
       <div className="hint">{sel && sel.nation === n ? `→ ${sel.name}` : t('selectUnitFirst', lang)}</div>
       <div className="drawer-list">
+        <div className="hint small">{t('progressHint',lang)}</div>
+        {sel && sel.nation===n && GENERALS.filter(x=>[sel.general,sel.hero].includes(x.id)).map(x=><LeaderCard game={g} key={x.id} g={x} lang={lang} action={<small>→ {sel.name}</small>}/>)}
         <h4>{t('available', lang)} ({free.length})</h4>
-        {free.map(x => <LeaderCard key={x.id} g={x} lang={lang} action={
+        {free.map(x => <LeaderCard game={g} key={x.id} g={x} lang={lang} action={
           <button className="btn small primary" disabled={!sel || !canLead(x, sel)} onClick={() => assign(x.id)}>{t('assignTo', lang)}</button>} />)}
-        <h4>{t('serving', lang)} ({serving.length})</h4>
-        {serving.flatMap(u => [u.general, u.hero].filter(Boolean).map(id => {
+        <h4>{t('serving', lang)} ({serving.filter(u=>u!==sel).reduce((n,u)=>n+Number(!!u.general)+Number(!!u.hero),0)})</h4>
+        {serving.filter(u=>u!==sel).flatMap(u => [u.general, u.hero].filter(Boolean).map(id => {
           const gd = GENERALS.find(x => x.id === id)!;
-          return <LeaderCard key={id} g={gd} lang={lang} action={<div className="muted small">→ {u.name}</div>} />;
+          return <LeaderCard game={g} key={id} g={gd} lang={lang} action={<div className="muted small">→ {u.name}</div>} />;
         }))}
         <h4>{t('upcoming', lang)} ({upcoming.length})</h4>
-        {upcoming.map(x => <LeaderCard key={x.id} g={x} lang={lang} action={<div className="muted small">{x.from.replace('-', '/')}</div>} />)}
+        {upcoming.map(x => <LeaderCard game={g} key={x.id} g={x} lang={lang} action={<div className="muted small">{x.from.replace('-', '/')}</div>} />)}
         <p className="muted small pad">{t('realPortraitNote', lang)}</p>
       </div>
     </div>
@@ -143,7 +149,7 @@ export function DiplomacyPanel() {
 }
 
 export function Encyclopedia() {
-  const { settings, set } = useStore();
+  const { settings, set, g } = useStore();
   const lang = settings.lang;
   const [tab, setTab] = useState<'equipment' | 'generals' | 'events'>('equipment');
   const [q, setQ] = useState('');
@@ -163,7 +169,7 @@ export function Encyclopedia() {
       {tab !== 'events' && <div className="chips">{nations.map(n => <button key={n} className={`chip ${nation === n ? 'on' : ''}`} onClick={() => setNation(n)}>{n === 'ALL' ? t('all', lang) : <><Flag id={n} size={11} /> {nationName(n, lang)}</>}</button>)}</div>}
       <div className="enc-list">
         {tab === 'equipment' && eq.map(e => <EquipRow key={e.id} e={e} lang={lang} open={open === e.id} onToggle={() => setOpen(open === e.id ? null : e.id)} />)}
-        {tab === 'generals' && <div className="leader-grid">{gens.map(x => <LeaderCard key={x.id} g={x} lang={lang} />)}</div>}
+        {tab === 'generals' && <div className="leader-grid">{gens.map(x => <LeaderCard game={g} key={x.id} g={x} lang={lang} />)}</div>}
         {tab === 'events' && evs.map(e => (
           <div key={e.id} className="ev-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
             <span className="ev-date">{fmtDate(e.date, lang)}</span><b>{tx(e.title, lang)}</b>

@@ -5,10 +5,12 @@ import { t, tx, fmtDate, terrainName } from '../i18n';
 import { P } from '../game/map';
 import { NATION_BY_ID, nationName } from '../data/nations';
 import { EQUIP_BY_ID } from '../data/equipment';
-import { GENERAL_BY_ID } from '../data/generals';
+import {career,industry,perk,advantage} from '../game/command';
+import {artUrl,hasArt} from '../art/assets';
+import { GENERAL_BY_ID, TRAITS } from '../data/generals';
 import { CLASSES } from '../data/classes';
 import { unitsAt, landAt } from '../game/state';
-import { provinceIncome, maxMove, previewCombat, pickTarget, availableLeaders, canLead } from '../game/rules';
+import { activeSkills,provinceIncome, maxMove, previewCombat, pickTarget, availableLeaders, canLead } from '../game/rules';
 import { Bar, EquipStats, Flag, Modal, Portrait, Specs, Stars } from './common';
 import { BuildPanel, GeneralsPanel, DiplomacyPanel, Encyclopedia, Chronicle, GameMenu } from './Panels';
 import { EventModal } from './EventModal';
@@ -23,9 +25,9 @@ function MapCanvas() {
     view.speed = st.settings.speed;
     let alive = true;
     void view.init(ref.current!, {
-      onClick: id => void useStore.getState().clickProv(id),
+      onClick: (id,unit) => void useStore.getState().clickProv(id,unit),
       onRightClick: () => useStore.getState().deselect(),
-      onHover: (prov, x, y) => useStore.setState({ hover: prov ? { prov, x, y } : null }),
+      onHover: (prov, x, y,unit) => useStore.setState({ hover: prov ? { prov, x, y,unit } : null }),
     }).then(() => {
       if (!alive) return;
       view.setLang(st.settings.lang);
@@ -84,6 +86,7 @@ function UnitCard({ u, selected }: { u: Unit; selected: boolean }) {
     <div className={`ucard ${selected ? 'sel' : ''}`} onClick={() => { audio.sfx('select'); selectUnit(u.id); }}>
       <div className="uc-head">
         <Flag id={u.nation} size={14} />
+        {hasArt('units',e.id) && <img className="model" src={artUrl('units',e.id)} alt={e.name}/>}
         <div className="uc-name"><b>{u.name}</b><small>{e.name} · {tx(CLASSES[u.cls].name, lang)}</small></div>
       </div>
       <div className="uc-bars">
@@ -91,17 +94,18 @@ function UnitCard({ u, selected }: { u: Unit; selected: boolean }) {
         <span>{t('morale', lang)}</span><Bar value={u.org} color="#7fb6ff" /><b>{Math.round(u.org)}</b>
         <span>{t('experience', lang)}</span><Bar value={u.xp} color="#f4c24a" /><b>{'▲'.repeat(Math.floor(u.xp / 20)) || '–'}</b>
       </div>
+      <div className="doctrine">{perk(u.cls,lang)}</div>
       <div className="uc-tags">
         <span>➤ {Math.max(0, maxMove(u) - u.moved)}/{maxMove(u)}</span>
         {u.entrench > 0 && <span>⛏ {t('entrenched', lang)} {u.entrench}</span>}
         {(u.outOfSupply ?? 0) > 0 && <span className="neg">⚠ {t('outOfSupply', lang)}</span>}
         {u.acted && mine && <span className="muted">✓</span>}
       </div>
-      {(gen || hero) && <div className="uc-leaders">{[gen, hero].filter(Boolean).map(x => <div key={x!.id} className="uc-leader"><Portrait g={x!} size={30} /><div><b>{x!.name}</b> <Stars n={x!.rank} /><small>{x!.kind === 'hero' ? t('hero', lang) : t('commander', lang)}</small></div></div>)}</div>}
+      {(gen || hero) && <div className="uc-leaders">{[gen, hero].filter(Boolean).map(x => <div key={x!.id} className="uc-leader"><Portrait g={x!} size={30} /><div><b>{x!.name}</b> <Stars n={career(g!,x!).rank} /><small>{t('level',lang)} {career(g!,x!).level} · {x!.kind === 'hero' ? t('hero', lang) : t('commander', lang)}</small></div></div>)}</div>}
       {selected && (
         <div className="uc-actions" onClick={ev => ev.stopPropagation()}>
           <button className="btn small" onClick={() => setMore(!more)}>{t('specs', lang)}</button>
-          {canGetLeader && <button className="btn small" onClick={() => set({ panel: 'generals' })}>🎖 {t('assign', lang)}</button>}
+          {(canGetLeader || (mine && (gen || hero))) && <button className="btn small" onClick={() => set({ panel: 'generals' })}>🎖 {t(gen||hero?'generals':'assign', lang)}</button>}
           {mine && <button className="btn small danger" onClick={() => disband(u.id)}>{t('disband', lang)}</button>}
         </div>
       )}
@@ -130,6 +134,7 @@ function SidePanel() {
           <span>{t('owner', lang)}</span><b>{ps.owner ? nationName(ps.owner, lang) : '—'}</b>
           {ps.ctrl !== ps.owner && <><span>{t('controller', lang)}</span><b>{ps.ctrl ? nationName(ps.ctrl, lang) : '—'}</b></>}
           {(p.ind ?? 0) > 0 && <><span>{t('industry', lang)}</span><b>{'🏭'.repeat(p.ind!)}</b></>}
+          <span>{t('production',lang)}</span><b>{p.city||p.capital ? (t('city',lang))+' · 🏭 '+industry(p,ps.dmg)+(p.port?' ⚓':'') : '—'}</b>
           {ps.fort > 0 && <><span>{t('fort', lang)}</span><b>{'▰'.repeat(ps.fort)}</b></>}
           <span>{t('provinceIncome', lang)}</span><b>{ps.ctrl ? provinceIncome(g, selProv, ps.ctrl).toFixed(1) : '—'}{p.oil ? ' 🛢' : ''}{p.res ? ' ⛏' : ''}{p.port ? ' ⚓' : ''}</b>
         </div>
@@ -149,12 +154,16 @@ function Tooltip() {
   const p = P[hover.prov];
   if (!p) return null;
   const ps = g.provinces[hover.prov];
-  const land = p.kind === 'land' ? landAt(g, hover.prov) : undefined;
+  const land = hover.unit?g.units[hover.unit]: p.kind === 'land' ? landAt(g, hover.prov) : undefined;
   const sel = selUnit ? g.units[selUnit] : null;
-  let preview: { d: number; a: number } | null = null;
+  let preview: { d: number; a: number; perk:string; skills:string[] } | null = null;
   if (sel && targets.includes(hover.prov)) {
     const tgt = pickTarget(g, sel, hover.prov);
-    if (tgt) { const pv = previewCombat(g, sel, tgt, hover.prov); preview = { d: Math.round(pv.dmgDef), a: Math.round(pv.dmgAtt) }; }
+    if (tgt) { const pv = previewCombat(g, sel, tgt, hover.prov); preview = { d: Math.round(pv.dmgDef), a: Math.round(pv.dmgAtt), perk: advantage(g,sel,tgt,P[hover.prov],'att')?perk(sel.cls,lang):'',
+      skills: [
+        ...activeSkills(g,sel,tgt,hover.prov,'att').map(id=>'⚔ '+tx(TRAITS[id].name,lang)),
+        ...activeSkills(g,tgt,sel,hover.prov,'def').map(id=>'🛡 '+tx(TRAITS[id].name,lang)),
+      ] }; }
   }
   const n = unitsAt(g, hover.prov).length;
   return (
@@ -163,7 +172,7 @@ function Tooltip() {
       {p.kind === 'land' && <div className="small muted">{terrainName(p.terrain, lang)}{ps.fort ? ` · ${t('fort', lang)} ${ps.fort}` : ''}</div>}
       {land && <div className="small">{land.name} · {Math.round(land.str)}%</div>}
       {n > 1 && <div className="small muted">+{n - 1}</div>}
-      {preview && <div className="tt-preview">{t('expected', lang)}: <span className="neg">{t('enemy', lang)} −{preview.d}</span> / <span className="warn">{t('you', lang)} −{preview.a}</span></div>}
+      {preview && <div className="tt-preview">{t('expected', lang)}: <span className="neg">{t('enemy', lang)} −{preview.d}</span> / <span className="warn">{t('you', lang)} −{preview.a}</span>{preview.perk && <div className="doctrine">{preview.perk}</div>}{preview.skills.map(s=><div className="doctrine" key={s}>{s}</div>)}</div>}
     </div>
   );
 }

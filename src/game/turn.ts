@@ -46,7 +46,7 @@ export function startNewTurn(g: GameState, fx: Fx[]): string[] {
       }
       if (u.str <= 0) { fx.push({ type: 'destroy', unit: u.id, prov: u.prov }); removeUnit(g, u); continue; }
       // recover
-      u.org = Math.min(100, u.org + (hasTrait(u, 'inspiring') ? 35 : 25));
+      u.org = Math.min(100, u.org + (u.general ? GENERAL_BY_ID[u.general].log : 0) + (u.hero ? GENERAL_BY_ID[u.hero].log : 0) + (hasTrait(u, 'inspiring') ? 35 : 25));
       if (inSupply && u.str < 100 && friendly(g, n, isLand(u.prov) ? ctrl(g, u.prov) : n)) {
         const city = isLand(u.prov) && (P[u.prov].city || P[u.prov].capital || P[u.prov].port);
         const heal = Math.min(100 - u.str, (city ? 20 : 12) + (hasTrait(u, 'logistician') ? 8 : 0));

@@ -194,5 +194,6 @@ export interface GameState {
   pendingEvents: string[]; // events waiting for the player to read
   log: LogEntry[];
   gameOver?: { winner: Faction | NationId; reason: LText };
+  commandXP?: Record<string,number>;
   stats: { battles: number };
 }

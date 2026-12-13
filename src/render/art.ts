@@ -3,8 +3,8 @@ import type { Unit, UnitClass } from '../game/types';
 import { EQUIP_BY_ID } from '../data/equipment';
 import { hasArt, artUrl, artIds, type ArtGroup } from '../art/assets';
 import { NATION_BY_ID } from '../data/nations';
-import { GENERALS } from '../data/generals';
-import { portraitSvg } from '../art/portrait';
+import { GENERAL_BY_ID } from '../data/generals';
+import { portraitSvg,portraitUrl } from '../art/portrait';
 import { flagSvg } from '../art/flags';
 
 /**
@@ -354,7 +354,36 @@ export class ArtFactory {
   }
   city(kind: CityKind) { return this.bake(`c:${kind}`, g => drawCity(g, kind)); }
 
-  /** Rasterise SVG portraits into round medallions and flags into small textures. */
+  /** Load only leaders that have a medallion in this campaign. */
+  portrait(id: string) {
+    const existing = this.portraits.get(id);
+    const key = 'portraits/' + id;
+    if (existing || this.loading.has(key)) return existing;
+    const leader = GENERAL_BY_ID[id];
+    if (!leader) return;
+    this.loading.add(key);
+    const img = new Image();
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSvg(leader));
+    };
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 112;
+      const ctx = canvas.getContext('2d')!;
+      ctx.beginPath();
+      ctx.arc(56, 56, 55, 0, Math.PI * 2);
+      ctx.clip();
+      const size = img.width * .84;
+      ctx.drawImage(img, img.width * .08, img.height * .095, size, size, 0, 0, 112, 112);
+      this.portraits.set(id, Texture.from(canvas));
+      this.onPortrait?.(id);
+    };
+    img.src = portraitUrl(leader);
+  }
+  onPortrait?: (id: string) => void;
+
+  /** Rasterise flags into small textures. */
   async loadImages(onProgress?: () => void) {
     const toImg = (svg: string) => new Promise<HTMLImageElement>((res, rej) => {
       const img = new Image();
@@ -362,24 +391,6 @@ export class ArtFactory {
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
     const jobs: Promise<void>[] = [];
-    const toUrl = (url: string) => new Promise<HTMLImageElement>((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(img); img.onerror = rej; img.src = url;
-    });
-    for (const gd of GENERALS) {
-      const painted = hasArt('portraits', gd.id);
-      jobs.push((painted ? toUrl(artUrl('portraits', gd.id)) : toImg(portraitSvg(gd))).then(img => {
-        const S = 112;
-        const c = document.createElement('canvas'); c.width = S; c.height = S;
-        const ctx = c.getContext('2d')!;
-        ctx.save(); ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 1, 0, Math.PI * 2); ctx.clip();
-        // crop the head and shoulders (painted: 256x320, face around (128,125))
-        if (painted) ctx.drawImage(img, 33, 30, 190, 190, 0, 0, S, S);
-        else ctx.drawImage(img, 10, 18, 100, 100, 0, 0, S, S);
-        ctx.restore();
-        this.portraits.set(gd.id, Texture.from(c));
-      }).catch(() => undefined));
-    }
     const nations = Object.keys(NATION_BY_ID);
     for (const n of nations) {
       jobs.push(toImg(flagSvg(n)).then(img => {

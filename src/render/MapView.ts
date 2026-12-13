@@ -27,9 +27,9 @@ const nationColor = (n: string | null) => (n ? NATION_BY_ID[n]?.color ?? 0x88888
 const hashStr = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 
 export interface MapCallbacks {
-  onClick(prov: string): void;
+  onClick(prov: string, unit?: number): void;
   onRightClick(): void;
-  onHover(prov: string | null, x: number, y: number): void;
+  onHover(prov: string | null, x: number, y: number, unit?:number): void;
 }
 
 export class MapView {
@@ -85,6 +85,13 @@ export class MapView {
           const unit=this.g?.units[id];
           if(unit)s.refreshFigure(unit);
         }
+      }
+    };
+    this.art.onPortrait = leader => {
+      if (this.destroyed || !this.g) return;
+      for (const [id,sprite] of this.unitSprites) {
+        const u = this.g.units[id];
+        if (u && (u.general === leader || u.hero === leader)) sprite.draw(u,true);
       }
     };
     this.buildStatic();
@@ -227,20 +234,47 @@ export class MapView {
       this.cb.onClick(id);
     });
     g.on('pointerover', e => { this.drawHover(id); this.cb.onHover(id, e.global.x, e.global.y); });
-    g.on('pointermove', e => this.cb.onHover(id, e.global.x, e.global.y));
+    g.on('pointermove', e => {
+      const hit=this.pickUnit(e.global.x,e.global.y);
+      const prov=hit?.prov??id;
+      this.cb.onHover(prov, e.global.x, e.global.y,hit?.id);
+    });
     g.on('pointerout', () => { this.L.hover.clear(); this.cb.onHover(null, 0, 0); });
   }
 
   // ------------------------------------------------------------------ input & camera
+  // Rank overlapping figures by screen-space distance, including displaced stacks.
+  private pickUnit(x:number,y:number) {
+    const point=this.world.toLocal({x,y});
+    let best=Infinity, unit;
+    for(const s of this.unitSprites.values()){
+      if(!s.visible)continue;
+      const scale=s.scale.x*this.zoom;
+      const dx=(point.x-s.x)*this.zoom, dy=(point.y-s.y)*this.zoom;
+      const u=this.g?.units[s.unitId];
+      const badge=u?.general||u?.hero;
+      const d=Math.min(
+        (dx/Math.max(19,scale*(s.cat==='naval'?39:30)))**2+(dy/Math.max(19,scale*32))**2,
+        badge ? (dx/(scale*21))**2+((dy+scale*28)/(scale*17))**2 : Infinity,
+      );
+      if(d<=1 && d<best && this.g?.units[s.unitId]){ best=d;unit=this.g.units[s.unitId]; }
+    }
+    return unit;
+  }
   private setupInput() {
     const stage = this.app.stage;
     stage.eventMode = 'static';
     stage.hitArea = this.app.screen;
+    stage.on('pointertapcapture',e=>{
+      if(this.dragging || e.button===2)return;
+      const u=this.pickUnit(e.global.x,e.global.y);
+      if(u){e.stopPropagation();this.cb.onClick(u.prov,u.id);}
+    });
     stage.on('pointerdown', e => { this.pressed = true; this.dragging = false; this.last = { x: e.global.x, y: e.global.y }; this.downAt = { ...this.last }; });
     stage.on('globalpointermove', e => {
       if (!this.pressed) return;
       const dx = e.global.x - this.last.x, dy = e.global.y - this.last.y;
-      if (!this.dragging && Math.hypot(e.global.x - this.downAt.x, e.global.y - this.downAt.y) > 5) this.dragging = true;
+      if (!this.dragging && Math.hypot(e.global.x - this.downAt.x, e.global.y - this.downAt.y) > (e.pointerType==='touch'?10:6)) this.dragging = true;
       if (this.dragging) { this.tcx -= dx / this.zoom; this.tcy -= dy / this.zoom; this.cx = this.tcx; this.cy = this.tcy; }
       this.last = { x: e.global.x, y: e.global.y };
     });

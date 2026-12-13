@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { create } from 'zustand';
 import type { GameState, Lang, NationId } from './game/types';
 import { createGame, atWar, allied, landAt, airAt, navalAt, unitsAt, declareWar, faction, rebuildIdx, assignLeader } from './game/state';
@@ -36,7 +37,7 @@ interface Store {
   busy: boolean;
   busyNation: string | null;
   events: string[];                // event ids waiting to be shown
-  hover: { prov: string; x: number; y: number } | null;
+  hover: { unit?:number; prov: string; x: number; y: number } | null;
   toast: { text: string; id: number } | null;
   view: MapView | null;
 
@@ -45,7 +46,7 @@ interface Store {
   startGame(nation: NationId, difficulty: number): void;
   continueGame(): boolean;
   quit(): void;
-  clickProv(id: string): Promise<void>;
+  clickProv(id: string, direct?: number): Promise<void>;
   selectUnit(id: number | null): void;
   deselect(): void;
   chooseBuild(equip: string | null): void;
@@ -110,7 +111,7 @@ export const useStore = create<Store>((set, get) => ({
   selectUnit: id => {
     const g = get().g!;
     const u = id ? g.units[id] : null;
-    if (!u) { set({ selUnit: null, moves: null, targets: [] }); get().view?.setSelectedUnit(null); return; }
+    if (!u) { set({ selUnit: null, moves: null, targets: [] }); get().view?.setSelectedUnit(null); get().view?.showMoves(null,[]); return; }
     const mine = u.nation === g.player && !get().busy;
     set({ selUnit: u.id, moves: mine ? allMoves(g, u) : null, targets: mine ? attackTargets(g, u) : [] });
     get().view?.setSelectedUnit(u.id);
@@ -128,13 +129,13 @@ export const useStore = create<Store>((set, get) => ({
     if (!equip) { set({ buildEquip: null, deploy: [] }); get().view?.showMoves(null, []); return; }
     const e = EQUIP_BY_ID[equip];
     const sites = deploySites(g, g.player, e);
-    if (!sites.length) { get().notify(get().settings.lang === 'vi' ? 'Không có tỉnh nào để triển khai đơn vị này.' : 'No province available to deploy this unit.'); audio.sfx('error'); return; }
+    if (!sites.length) { get().notify(t('noSites',get().settings.lang)); audio.sfx('error'); return; }
     set({ buildEquip: equip, deploy: sites, selUnit: null, moves: null, targets: [] });
     get().view?.setSelectedUnit(null);
     get().view?.showMoves(null, [], sites);
   },
 
-  clickProv: async id => {
+  clickProv: async (id,direct) => {
     const s = get();
     const g = s.g;
     if (!g || s.busy || s.events.length || g.gameOver) return;
@@ -157,17 +158,27 @@ export const useStore = create<Store>((set, get) => ({
       get().chooseBuild(null);
     }
     const u = s.selUnit ? g.units[s.selUnit] : null;
+    const hit=direct ? g.units[direct] : undefined;
+    if(hit && hit.prov===id && hit.id!==s.selUnit && (hit.nation===g.player || (!s.targets.includes(id) && !s.moves?.has(id)))){
+      set({selProv:id});
+      get().view?.showSelection(id);
+      get().selectUnit(hit.id);
+      audio.sfx('select');
+      return;
+    }
     // act with the selected unit
     if (u && u.nation === g.player) {
       if (s.targets.includes(id)) {
         const fx: Fx[] = [];
         set({ busy: true });
-        attack(g, u, id, fx);
+        const speaker=u.general??u.hero;
+        const result=attack(g, u, id, fx);
+        if(result.ok && speaker && s.settings.sfx) void audio.mixer.order(speaker);
         await get().play(fx);
         set({ busy: false });
         get().bump();
         const still = g.units[u.id];
-        if (still && still.prov !== u.prov) set({ selProv: still.prov });
+        set({selProv:still?.prov??id});
         get().selectUnit(still ? still.id : null);
         get().view?.showSelection(still ? still.prov : id);
         return;

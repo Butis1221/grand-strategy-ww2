@@ -1,4 +1,5 @@
-import type { GameState, Unit, NationId, Equipment, UnitClass, GeneralDef } from './types';
+import {career, award, roles, industry, advantage} from './command';
+import type { GameState, Unit, NationId, Equipment, UnitClass, TraitId, GeneralDef } from './types';
 import { P, isLand, isSea, dist, distFrom, LAND } from './map';
 import { EQUIP_BY_ID, EQUIPMENT } from '../data/equipment';
 import { CLASSES } from '../data/classes';
@@ -308,7 +309,7 @@ function rawDefense(d: Unit, a: Unit): number {
   return Math.max(1, ed.def);
 }
 
-interface Ctx { g: GameState; prov: string; role: 'att' | 'def'; vs: Unit }
+interface Ctx { g: GameState; prov: string; role: 'att' | 'def'; vs: Unit; active?:TraitId[] }
 function mult(u: Unit, c: Ctx): number {
   const { g, prov, role } = c;
   const gd = gen(u), hd = hero(u);
@@ -316,25 +317,38 @@ function mult(u: Unit, c: Ctx): number {
   const ca = cat(u);
   let m = 1;
   // leaders
-  if (gd) m *= role === 'att' ? 1 + 0.06 * gd.atk : 1 + 0.06 * gd.def;
-  if (hd && (!hd.forClasses || hd.forClasses.includes(u.cls))) m *= role === 'att' ? 1 + 0.05 * hd.atk : 1 + 0.05 * hd.def;
-  if (hasTrait(u, 'inspiring')) m *= 1.1;
-  if (role === 'def' && hasTrait(u, 'defender')) m *= 1.2;
-  if (CLASSES[u.cls].mobile && role === 'att' && hasTrait(u, 'blitz')) m *= 1.15;
-  if (t === 'D' && hasTrait(u, 'desert')) m *= 1.25;
-  if ((t === 'M' || t === 'H') && (hasTrait(u, 'mountain') || u.cls === 'mtn')) m *= 1.25;
-  if (t === 'F' && role === 'att' && hasTrait(u, 'partisan')) m *= 1.25;
-  if (ca === 'air' && hasTrait(u, 'airpower')) m *= 1.2;
-  if (ca === 'air' && c.vs && cat(c.vs) === 'air' && hasTrait(u, 'ace')) m *= 1.3;
-  if (ca === 'air' && cat(c.vs) !== 'air' && hasTrait(u, 'stuka')) m *= 1.3;
-  if (ca === 'naval' && hasTrait(u, 'admiral')) m *= 1.2;
-  if (u.cls === 'ss' && hasTrait(u, 'submariner')) m *= 1.3;
-  if (CLASSES[u.cls].hardness >= 0.8 && ca === 'land' && hasTrait(u, 'tank_ace')) m *= 1.25;
-  if ((u.cls === 'inf' || u.cls === 'mtn' || u.cls === 'para') && hasTrait(u, 'sniper')) m *= role === 'att' ? 1.2 : 1.15;
-  if (u.cls === 'para' && hasTrait(u, 'airborne')) m *= 1.25;
-  if (u.cls === 'cav' && hasTrait(u, 'cavalry')) m *= 1.2;
-  if ((u.cls === 'art' || u.cls === 'rocket') && hasTrait(u, 'artillerist')) m *= 1.25;
-  if (role === 'att' && hasTrait(u, 'commando')) m *= 1.25;
+  let command = 0;
+  for (const leader of [gd,hd]) {
+    if (!leader || (leader.forClasses && !leader.forClasses.includes(u.cls))) continue;
+    const stats = career(g,leader);
+    command += role === 'att' ? stats.attack : stats.defense;
+    if (role==='att' && CLASSES[u.cls].mobile && u.moved>0) command += 2*leader.mob;
+  }
+  m *= 1 + command/100;
+  m *= 1 + advantage(g,u,c.vs,P[prov],role)/100;
+  const skill = (id:TraitId) => {
+    if (!hasTrait(u,id)) return false;
+    c.active?.push(id);
+    return true;
+  };
+  if (skill('inspiring')) m *= 1.1;
+  if (role === 'def' && skill('defender')) m *= 1.2;
+  if (CLASSES[u.cls].mobile && role === 'att' && skill('blitz')) m *= 1.15;
+  if (t === 'D' && skill('desert')) m *= 1.25;
+  if ((t === 'M' || t === 'H') && skill('mountain')) m *= 1.25;
+  if (t === 'F' && role === 'att' && skill('partisan')) m *= 1.25;
+  if (ca === 'air' && skill('airpower')) m *= 1.2;
+  if (ca === 'air' && c.vs && cat(c.vs) === 'air' && skill('ace')) m *= 1.3;
+  if (ca === 'air' && cat(c.vs) !== 'air' && skill('stuka')) m *= 1.3;
+  if (ca === 'naval' && skill('admiral')) m *= 1.2;
+  if (u.cls === 'ss' && skill('submariner')) m *= 1.3;
+  if (CLASSES[u.cls].hardness >= 0.8 && ca === 'land' && skill('tank_ace')) m *= 1.25;
+  if ((u.cls === 'inf' || u.cls === 'mtn' || u.cls === 'para') && (role==='def' || CLASSES[c.vs.cls].hardness<.3) && skill('sniper')) m *= role === 'att' ? 1.2 : 1.15;
+  if (u.cls === 'para' && skill('airborne')) m *= 1.25;
+  if (u.cls === 'cav' && skill('cavalry')) m *= 1.2;
+  if ((u.cls === 'art' || u.cls === 'rocket') && skill('artillerist')) m *= 1.25;
+  if (role==='att' && cat(c.vs)==='land' && (P[prov].city || P[prov].capital || t==='U' || g.provinces[prov].fort>0) && skill('siege')) m *= 1.25;
+  if (role === 'att' && skill('commando')) m *= 1.25;
   // national doctrines
   if (ca === 'land' && role === 'att' && nationTrait(u.nation, 'auftrag')) m *= 1.1;
   if (role === 'att' && CLASSES[u.cls].mobile && nationTrait(u.nation, 'blitz') && g.date < '1942-01-01') m *= 1.15;
@@ -367,7 +381,6 @@ function defenderTerrain(g: GameState, d: Unit, a: Unit, prov: string): number {
   const fort = g.provinces[prov].fort;
   if (fort > 0 && !hasTrait(a, 'commando')) m *= 1 + fort * (d.nation === 'FRA' || d.nation === 'VIC' ? 0.28 : 0.18);
   m *= 1 + 0.06 * d.entrench;
-  if (hasTrait(a, 'siege') && (fort > 0 || t === 'U')) m /= 1.25;
   return m;
 }
 function attackerTerrain(a: Unit, prov: string): number {
@@ -380,6 +393,12 @@ function attackerTerrain(a: Unit, prov: string): number {
 function lanchester(att: number, def: number, scale: number) {
   const a2 = att * att, d2 = def * def;
   return scale * a2 / (a2 + d2 + 0.0001);
+}
+
+export function activeSkills(g:GameState,u:Unit,vs:Unit,prov:string,role:'att'|'def') {
+  const active:TraitId[]=[];
+  mult(u,{g,prov,role,vs,active});
+  return active;
 }
 
 export interface Preview { dmgDef: number; dmgAtt: number; counter: boolean }
@@ -424,7 +443,8 @@ export function attack(g: GameState, a: Unit, q: string, fx: Fx[]): AttackResult
   if (!d) {
     if (a.cls === 'strat' && isLand(q)) {
       const ps = g.provinces[q];
-      ps.dmg = Math.min(1, ps.dmg + 0.25 * a.str / 100);
+      ps.dmg = Math.min(1, ps.dmg + (P[q].ind && (P[q].capital||P[q].city) ? 0.30 : 0.25) * a.str / 100);
+      award(g,a,5);
       a.acted = true; a.moved = 99;
       fx.push({ type: 'combat', att: a.id, def: 0, from: a.prov, to: q, kind: 'bomb', dmgAtt: 0, dmgDef: 0, killedAtt: false, killedDef: false });
       return { ...none, ok: true };
@@ -443,13 +463,16 @@ export function attack(g: GameState, a: Unit, q: string, fx: Fx[]): AttackResult
       f.ic = (f.ic ?? 0) + 1;
       const pv = previewCombat(g, f, a, q);
       const dmg = Math.round(pv.dmgDef * rnd());
+      award(g,f,a.str<=dmg?12:4);
       a.str -= dmg;
       intercept = { by: f.id, from: f.prov, dmg };
       // bombers' defensive guns
       const back = Math.round(Math.min(25, lanchester((eq(a).air ?? 1) * 0.8, rawDefense(f, a), 18)) * rnd());
       f.str -= back;
+      if (f.str<=0) award(g,a,8);
       if (f.str <= 0) { fx.push({ type: 'destroy', unit: f.id, prov: f.prov }); killUnit(g, f, a.nation); }
       if (a.str <= 0) {
+        award(g,a,5);
         fx.push({ type: 'combat', att: a.id, def: d.id, from: a.prov, to: q, kind, dmgAtt: dmg, dmgDef: 0, killedAtt: true, killedDef: false, intercept });
         killUnit(g, a, f.nation);
         return { ...none, ok: true, killedAtt: true, dmgAtt: dmg };
@@ -463,6 +486,7 @@ export function attack(g: GameState, a: Unit, q: string, fx: Fx[]): AttackResult
   d.str -= dmgDef; a.str -= dmgAtt;
   d.org = Math.max(0, d.org - (dmgDef * 0.6 + 5));
   a.org = Math.max(0, a.org - (pv.counter ? 12 + dmgAtt * 0.3 : 6));
+  award(g,a,d.str<=0?13:5); award(g,d,a.str<=0?12:4);
   a.xp = Math.min(100, a.xp + 5); d.xp = Math.min(100, d.xp + 4);
   a.acted = true;
   if (cat(a) !== 'land' || isRangedUnit(a)) a.moved = 99;
@@ -626,9 +650,9 @@ export function deploySites(g: GameState, n: string, e: Equipment): string[] {
     const own = pc === n;
     const host = hosted && !!pc && pc !== n && allied(g, pc, n) && (d.city || d.capital) && (d.port || d.capital);
     if (!own && !host) continue;
+    if (!d.city && !d.capital) continue;
+    if (industry(d,g.provinces[p].dmg)<roles[e.cls][1]) continue;
     if (c === 'naval') { if (d.port) out.push(p); continue; }
-    const core = g.provinces[p].owner === n;
-    if (!(d.city || d.capital || (d.ind ?? 0) > 0 || host || core)) continue;
     if (c === 'land' && landAt(g, p)) continue;
     if (c === 'air' && airAt(g, p)) continue;
     out.push(p);
@@ -661,9 +685,10 @@ export function buildUnit(g: GameState, n: string, e: Equipment, p: string, fx: 
   const cost = unitCost(g, n, e);
   const ns = g.nations[n];
   if (ns.funds < cost || !deploySites(g, n, e).includes(p)) return null;
-  ns.funds -= cost;
+  if (!buildable(g,n).includes(e)) return null;
   const u = spawnUnit(g, n, p, e.id, unitName(g, n, e), undefined, 100);
   if (!u) return null;
+  ns.funds -= cost;
   u.org = 60; u.moved = 99; u.acted = true;
   fx.push({ type: 'spawn', unit: u.id, prov: p });
   return u;
