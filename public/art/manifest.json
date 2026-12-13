@@ -3,6 +3,14 @@
   "germanic_capital",
   "russian_industry"
  ],
+ "fx": [
+  "bomb",
+  "explosion",
+  "flak",
+  "muzzle",
+  "smoke",
+  "splash"
+ ],
  "landmarks": [
   "paris"
  ],

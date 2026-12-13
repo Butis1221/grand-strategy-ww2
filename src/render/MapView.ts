@@ -92,6 +92,8 @@ export class MapView {
     this.destroyed = true;
     window.removeEventListener('keydown', this.onKey);
     if (this.ready) this.app.destroy(true, { children: true });
+    for(const strip of this.strips.values())for(const frame of strip)frame.destroy(false);
+    this.strips.clear();
   }
 
   // ------------------------------------------------------------------ static map
@@ -747,12 +749,12 @@ export class MapView {
             const bomb=new Graphics().ellipse(0,0,2.7,6).fill(0x302f26).stroke({color:0xffda8d,width:1});
             this.L.fx.addChild(bomb);
             await this.tween(this.dur(195),k=>bomb.position.set(b.x,b.y-40*(1-k*k)),()=>bomb.destroy());
-            this.sheet('bomb',b.x,b.y,80);
+            if(!this.sheet('bomb',b.x,b.y,88))this.explosion(b.x,b.y,1.1);
             for(const dir of [-1,1])void this.tween(dir<0?108:215,()=>{},()=>this.explosion(b.x+dir*22,b.y+dir*7,.72));
           }
           audio.play(f.kind==='bomb'?'large':'strafe',this.soundAt(b));
           if(f.kind==='bomb')for(const delay of [108,215])audio.play('impact',{...this.soundAt(b),delay});
-          this.explosion(b.x, b.y, 1.1);
+          if(f.kind==='air')this.explosion(b.x, b.y, 1.1);
           await this.tween(this.dur(300), k => { plane.position.set(b.x + (a.x - b.x) * k, b.y + (a.y - b.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),.5+k*.5); plane.alpha = 1 - k * 0.6; }, () => plane.destroy());
           flight.stop();
         } else if (f.kind === 'ranged' || f.kind === 'naval') {
@@ -826,6 +828,10 @@ export class MapView {
     mark.moveTo(x-8,y-6).lineTo(x-2,y-5).lineTo(x+2,y-3).stroke({color:0xcc6733,width:1.8});
     this.L.units.addChildAt(mark,0);
     this.wrecks.push({mark,turn});
+    if(this.sheet('smoke',x,y,94)){
+      for(const ms of [260,510,760,1010])void this.tween(ms,()=>{},()=>this.sheet('smoke',x+ms*.008,y-ms*.036,92+ms*.025));
+      return;
+    }
     for(let i=0;i<7;i++){
       const smoke=new Graphics().circle(0,0,5+i*.8).fill(0x2d2927);
       this.L.fx.addChild(smoke);
@@ -837,19 +843,26 @@ export class MapView {
       },()=>smoke.destroy());
     }
   }
-  private sheet(id:string,x:number,y:number,size:number){
+  private strips=new Map<string,Texture[]>();
+  private sheet(id:string,x:number,y:number,size:number,direction=1){
     const tex=this.art.image('fx',id);
-    if(!tex)return false;
+    if(!tex||tex.width!==tex.height*8)return false;
     const w=tex.width/8;
-    const frames=Array.from({length:8},(_,i)=>new Texture({source:tex.source,frame:new Rectangle(i*w,0,w,tex.height)}));
+    let strip=this.strips.get(id);
+    if(!strip){
+      strip=Array.from({length:8},(_,i)=>new Texture({source:tex.source,frame:new Rectangle(i*w,0,w,tex.height)}));
+      this.strips.set(id,strip);
+    }
+    const frames=strip;
     const sprite=new Sprite(frames[0]);
-    sprite.anchor.set(.5);
+    sprite.anchor.set(id==='muzzle'?92/256:.5,id==='splash'?177/256:id==='bomb'?144/256:.5);
+    sprite.label='effect-'+id;
     sprite.position.set(x,y);
-    sprite.scale.set(size/w);
+    sprite.scale.set(direction*size/w,size/w);
     this.L.fx.addChild(sprite);
     void this.tween(445,k=>{sprite.texture=frames[Math.min(7,Math.floor(k*8))]},()=>{
       sprite.destroy();
-      frames.forEach(f=>f.destroy(false));
+
     });
     return true;
   }
@@ -867,7 +880,7 @@ export class MapView {
   }
   private firing(sprite:UnitSprite|undefined,a:{x:number;y:number},b:{x:number;y:number},tracers:boolean){
     const dir=b.x<a.x?-1:1, x=a.x+dir*21, y=a.y-5;
-    if(!this.sheet('muzzle',x,y,42)){
+    if(!this.sheet('muzzle',x,y,54,dir)){
       const fire=new Graphics().poly([0,-3,9,-7,7,-2,24,0,8,2,12,8,0,3]).fill(0xffce50)
         .poly([0,-2,13,0,0,2]).fill(0xfffee7);
       fire.position.set(x,y);
@@ -888,7 +901,7 @@ export class MapView {
     }
   }
   private splash(x:number,y:number){
-    if(this.sheet('splash',x,y-16,74))return;
+    if(this.sheet('splash',x,y,91))return;
     for(let i=-2;i<=2;i++){
       const drop=new Graphics().ellipse(0,0,3,12).fill(0xc4efff);
       drop.rotation=i*.21;
