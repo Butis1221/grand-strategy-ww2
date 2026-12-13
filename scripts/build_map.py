@@ -336,6 +336,8 @@ out = dict(
     neutral=export_geom(neutral_geom, 1.0) if not neutral_geom.is_empty else [],
     edges=edges,
 )
+from build_relief import water
+water(out)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, 'w', encoding='utf-8') as fh:
     json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))

@@ -3,3 +3,9 @@
 The 78 sound families use original offline synthesis, with three variants per family. Run `npm run dev` and visit `/?audiolab`. The triangle auditions the mix. Numbered buttons isolate a variant. Listen for direction and pitch changes on the flyby, overlapping transients in the land battle and the low roll under winter wind. Use the square to stop playback. The score buttons solo each stem. The campaign mixes the four synchronized map parts using nearby battles and capital pressure.
 
 Rebuild with `python3 scripts/render_audio.py /absolute/path/outside/checkout bank music` using NumPy, SciPy and FFmpeg. WAV masters stay outside Git. Rain is a periodic ambience cue. Engine and combat voices are stylised approximations. Chrome decoded all 234 Opus effects. Device speaker and headphone listening tests remain open. Integrity, 100 turns and production build passed.
+
+## Atlas · 2026-12-13
+
+Review `docs/screens/before` and `docs/screens/map` at the same five camera positions. The spherical LCC raster is 8800 × 6688 with a low-resolution overview, baked shallow water, twenty mipmapped WebP tiles and seven painted terrain marks. The atlas adds 206 river paths and 97 lake polygons. Political fills multiply at 69%. Look for dashed fronts, curved labels and the seasonal snow transition. The winter screenshot uses a January date in a disposable browser session. The rules still use December through February.
+
+Local headless Chrome, 1280 × 760, panning from Moscow to Berlin, measured 59.7 fps and about 283 draw calls per frame before the final painted marks. The menu appeared in 0.86 s on localhost. The atlas retains up to six visible detail tiles plus an overview. Actual device performance, especially phone memory and broadband cold loads, still needs checking. Province, edge and neutral arrays matched the original. Data checks, 100 turns and the production build passed.

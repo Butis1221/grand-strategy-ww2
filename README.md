@@ -29,7 +29,7 @@ Click your unit, then a **green** province to march, **blue** for rail/sea trans
 - **TypeScript + Vite**
 - **PixiJS 8** (WebGL) for the map, units and effects
 - **React 19 + Zustand** for the interface
-- **Tone.js** for procedural music and sound
+- **Web Audio** for spatial samples and adaptive music with Tone.js fallback
 - **Python + Shapely** (`scripts/build_map.py`) to build the province map from geographic data
 
 ## Project layout
@@ -47,7 +47,7 @@ src/art/             generated flags and portraits
 src/audio/           synthesised audio
 ```
 
-Add or change provinces in `data-src/provinces.txt` and run `npm run build:map` (needs `pip install shapely numpy`), then `npm run check`.
+Add or change provinces in `data-src/provinces.txt` and run `npm run build:map` (needs `pip install shapely numpy rasterio scipy Pillow pyshp`), then `npm run check`.
 
 ## Deploying
 
@@ -64,3 +64,9 @@ Add or change provinces in `data-src/provinces.txt` and run `npm run build:map` 
 - Code: GPL-3.0-or-later (see `LICENSE`).
 - 1938 borders: [historical-basemaps](https://github.com/aourednik/historical-basemaps) by A. Ourednik (GPL-3.0).
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (public domain).
+
+## Map and audio review
+
+Run `npm run dev` and visit `/?audiolab` for isolated sounds and scenarios. See [the changelog](docs/CHANGELOG.md) for the review notes and [audio credits](public/audio/CREDITS.md) for the original score and effects.
+
+The rivers and lakes are from [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/). Both ZIPs are checked in for offline map builds. For relief, extract [HYP_HR_SR_OB_DR](https://naturalearth.s3.amazonaws.com/10m_raster/HYP_HR_SR_OB_DR.zip) into a temporary directory alongside copies of both ne_10m ZIPs. Run `NE_DATA=/path/to/directory python3 scripts/build_relief.py` with the map packages listed above. Rasterio uses GDAL to project the 1:10m relief. Natural Earth data are [public domain](https://www.naturalearthdata.com/about/terms-of-use/).

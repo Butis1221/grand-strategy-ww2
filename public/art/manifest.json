@@ -61,6 +61,15 @@
   "YUG_inf",
   "YUG_mtn"
  ],
+ "terrain": [
+  "D",
+  "F",
+  "H",
+  "M",
+  "P",
+  "S",
+  "U"
+ ],
  "units": [
   "155gpf",
   "25pdr",

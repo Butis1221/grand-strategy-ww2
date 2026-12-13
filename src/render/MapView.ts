@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite, Text, TilingSprite, FillPatte
 import type { GameState } from '../game/types';
 import { MAP, P, LAND, SEA } from '../game/map';
 import { NATION_BY_ID } from '../data/nations';
+import {Atlas} from './Atlas';
 import { UnitSprite } from './units';
 import { oceanTexture, paperTexture, hatchTexture, vignetteTexture, terrainGlyphs, glowTexture } from './textures';
 import type { Fx, MoveOpt } from '../game/rules';
@@ -34,11 +35,14 @@ export interface MapCallbacks {
 export class MapView {
   app = new Application();
   world = new Container();
+  private atlas=new Atlas();
+  private marks: [Sprite,string,number][]=[];
   private L = {
     sea: new Container(), seaLines: new Graphics(), coast: new Graphics(), neutral: new Graphics(), land: new Container(), occupied: new Graphics(),
     terrain: new Container(), paper: null as TilingSprite | null, borders: new Graphics(), nationBorders: new Graphics(), highlight: new Graphics(),
     hover: new Graphics(), select: new Graphics(), cities: new Container(), labels: new Container(), seaLabels: new Container(), units: new Container(), fx: new Container(),
   };
+  private bounds:{g:Graphics;l:number;r:number;t:number;b:number}[]=[];
   private provG = new Map<string, Graphics>();
   private seaG = new Map<string, Graphics>();
   private unitSprites = new Map<number, UnitSprite>();
@@ -98,7 +102,12 @@ export class MapView {
     L.sea.addChild(this.ocean);
     const shade = new Graphics();
     shade.rect(0, 0, W, H).fill({ color: 0x061018, alpha: 0.25 });
-    L.sea.addChild(shade);
+    L.sea.addChild(shade,this.atlas);
+    const shimmer=new TilingSprite({texture:this.ocean.texture,width:W,height:H});
+    shimmer.alpha=.085;
+    shimmer.blendMode='add';
+    L.sea.addChild(shimmer);
+    this.ocean=shimmer;
 
     // sea zones (clickable) and their outlines
     for (const id of SEA) {
@@ -116,13 +125,11 @@ export class MapView {
       L.seaLabels.addChild(t);
     }
 
-    // coastal glow: strokes drawn under the land fill, only the outer half stays visible
-    for (const id of LAND) for (const poly of P[id].poly) {
-      L.coast.poly(poly[0]).stroke({ color: 0x8fd0ff, width: 16, alpha: 0.05 });
-      L.coast.poly(poly[0]).stroke({ color: 0xa8dcff, width: 9, alpha: 0.08 });
-      L.coast.poly(poly[0]).stroke({ color: 0xd8f0ff, width: 4, alpha: 0.12 });
-      L.coast.poly(poly[0]).stroke({ color: 0x0d1d2b, width: 2.4, alpha: 0.85 });
+    // The atlas already contains the coastal ramp. Keep ink along sea edges only.
+    for(const id of SEA)for(const poly of P[id].poly){
+      L.coast.poly(poly[0]).stroke({color:0x092335,width:1.35,alpha:.39});
     }
+    // coastal glow: strokes drawn under the land fill, only the outer half stays visible
     for (const poly of MAP.neutral) { L.neutral.poly(poly[0]).fill({ color: 0x8c8a7c }); L.neutral.poly(poly[0]).stroke({ color: 0x0d1d2b, width: 1.5, alpha: 0.7 }); }
 
     for (const id of LAND) {
@@ -139,11 +146,22 @@ export class MapView {
       L.land.addChild(g);
     }
 
-    // terrain glyphs scattered inside provinces
+    for(const [id,g] of [...this.provG,...this.seaG]){
+      let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+      for(const [ring] of P[id].poly)for(let i=0;i<ring.length;i+=2){
+        l=Math.min(l,ring[i]); r=Math.max(r,ring[i]);
+        t=Math.min(t,ring[i+1]); b=Math.max(b,ring[i+1]);
+      }
+      this.bounds.push({g,l,r,t,b});
+    }
+    const placedMarks:{x:number;y:number}[]=[];
+    // Deterministic Poisson rejection, including across province boundaries.
     const glyphs = terrainGlyphs(this.app.renderer);
     for (const id of LAND) {
       const p = P[id];
-      const tex = glyphs[p.terrain ?? 'P'];
+      const kind=p.terrain??'P';
+      this.art.image('terrain',kind);
+      const tex = glyphs[kind]??glyphs.H;
       if (!tex) continue;
       let seed = hashStr(id);
       const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -156,9 +174,15 @@ export class MapView {
       for (let k = 0; k < n * 8 && placed < n; k++) {
         const x = minx + rnd() * (maxx - minx), y = miny + rnd() * (maxy - miny);
         if (!pointInRing(x, y, ring) || Math.hypot(x - p.x, y - p.y) < (p.city || p.capital ? 42 : 26)) continue;
+        if(p.poly.some(poly=>poly.slice(1).some(h=>pointInRing(x,y,h))))continue;
+        if(placedMarks.some(q=>(x-q.x)**2+(y-q.y)**2<38**2))continue;
+        if(LAND.some(id=>(x-P[id].x)**2+(y-P[id].y)**2<38**2))continue;
+        placedMarks.push({x,y});
         const s = new Sprite(tex);
+        this.marks.push([s,kind,kind==='P'?21:34+rnd()*9]);
         s.anchor.set(0.5); s.position.set(x, y); s.scale.set(0.8 + rnd() * 0.5);
         s.tint = 0x2a2a20; s.alpha = p.terrain === 'D' ? 0.3 : 0.26;
+        if(kind==='P')s.visible=false;
         L.terrain.addChild(s);
         placed++;
       }
@@ -169,10 +193,13 @@ export class MapView {
     L.paper.eventMode = 'none';
 
     this.buildCities();
-
+    L.neutral.alpha=.65;
+    L.coast.alpha=.42;
     for (const k of ['sea', 'seaLines', 'seaLabels', 'coast', 'neutral', 'land', 'occupied', 'terrain', 'paper', 'borders', 'nationBorders', 'highlight', 'hover', 'select', 'cities', 'labels', 'units', 'fx'] as const) {
       const obj = L[k];
       if (obj) this.world.addChild(obj);
+      if(k==='land')this.world.addChild(this.atlas.snow,this.atlas.water);
+      if(k==='nationBorders')this.world.addChild(this.atlas.front);
     }
     for (const k of ['seaLines', 'seaLabels', 'coast', 'neutral', 'occupied', 'terrain', 'borders', 'nationBorders', 'highlight', 'hover', 'select', 'cities', 'labels', 'units', 'fx'] as const) (L[k] as Container).eventMode = 'none';
   }
@@ -272,6 +299,10 @@ export class MapView {
     this.tcy = Math.max(Math.min(hh, H / 2), Math.min(Math.max(H - hh, H / 2), this.tcy));
     this.cx += (this.tcx - this.cx) * k;
     this.cy += (this.tcy - this.cy) * k;
+    for(const q of this.bounds)q.g.visible=q.l<=this.cx+hw&&q.r>=this.cx-hw&&q.t<=this.cy+hh&&q.b>=this.cy-hh;
+    for(const [s,kind] of this.marks)s.visible=(kind!=='P'||s.tint===0xffffff)&&this.visible(s.x,s.y);
+    this.atlas.updateTiles(this.cx,this.cy,hw,hh,this.zoom);
+    this.atlas.front.alpha=.83+.17*Math.sin(this.selectPulse*3);
     this.world.scale.set(this.zoom);
     this.world.position.set(this.app.screen.width / 2 - this.cx * this.zoom, this.app.screen.height / 2 - this.cy * this.zoom);
     this.ocean.tilePosition.x += dt * 0.004; this.ocean.tilePosition.y += dt * 0.002;
@@ -280,12 +311,19 @@ export class MapView {
     const z = this.zoom;
     this.L.seaLabels.alpha = z < 0.45 ? 0 : Math.min(1, (z - 0.45) * 4);
     this.L.cities.alpha = z < 0.42 ? 0 : Math.min(1, (z - 0.42) * 4);
-    this.L.labels.alpha = z > 1.4 ? 0.25 : z > 0.9 ? 0.55 : 0.85;
+    for(const line of this.L.labels.children)line.visible=Math.abs(line.x-this.cx)<hw+420&&Math.abs(line.y-this.cy)<hh+420;
+    this.L.labels.alpha=Math.max(0,Math.min(.93,(1.22-z)*1.6));
+    if(this.L.land.alpha===1 && this.atlas.children[0].visible){
+      this.L.land.alpha=.69;
+      for(const gr of this.provG.values())gr.blendMode='multiply';
+    }
+    this.L.labels.visible=this.L.labels.alpha>.01;
     this.L.terrain.alpha = z < 0.35 ? 0.5 : 1;
-    const us = Math.max(0.75, Math.min(2.4, 1.25 / Math.pow(z, 0.5)));
+    const us = Math.max(0.75, Math.min(2.4, 1.03 / Math.pow(z, 0.42)));
     const full = z >= 0.75;
-    for (const s of this.unitSprites.values()) { s.scale.set(us); s.setDetail(full); }
-    for (const c of this.cityNodes) c.scale.set(us);
+    for (const s of this.unitSprites.values()) { s.visible=this.visible(s.x,s.y); if(s.visible){s.scale.set(us); s.setDetail(full);} }
+    for (const c of this.cityNodes) {c.visible=this.visible(c.x,c.y); c.scale.set(us*.9);}
+    this.layoutLabels(us*.9);
     // selection pulse
     this.selectPulse += dt / 1000;
     this.L.select.alpha = 0.65 + Math.sin(this.selectPulse * 5) * 0.3;
@@ -305,6 +343,7 @@ export class MapView {
   syncAll(g: GameState) {
     this.g = g;
     if (!this.ready) return;
+    this.atlas.winter(g);
     this.drawOwnership(g);
     this.drawBorders(g);
     this.drawLabels(g);
@@ -327,18 +366,21 @@ export class MapView {
 
   private drawBorders(g: GameState) {
     const b = this.L.borders, nb = this.L.nationBorders;
-    b.clear(); nb.clear();
+    b.clear(); nb.clear();this.atlas.front.clear();
     for (const [a, c, pts] of MAP.edges) {
       const ca = g.provinces[a].ctrl, cc = g.provinces[c].ctrl;
       if (ca !== cc) {
-        nb.poly(pts, false).stroke({ color: 0x1c160c, width: 3.2, alpha: 0.75, join: 'round', cap: 'round' });
-        nb.poly(pts, false).stroke({ color: darken(nationColor(ca), 1.25), width: 1, alpha: 0.35 });
-      } else b.poly(pts, false).stroke({ color: 0x1a1408, width: 0.9, alpha: 0.28 });
+        const war=ca&&cc&&atWar(g,ca,cc);
+        if(war)this.atlas.ribbon(pts);
+        nb.poly(pts,false).stroke({color:war?0xec5332:nationColor(ca),width:war?10:7,alpha:.35});
+        nb.poly(pts, false).stroke({ color: 0x1c160c, width: war?5.7:3.1, alpha: 0.75, join: 'round', cap: 'round' });
+        nb.poly(pts, false).stroke({ color: 0xffefbc, width: .95, alpha: war?0:.64 });
+      } else b.poly(pts, false).stroke({ color: 0x1a1408, width: 0.78, alpha: 0.26 });
     }
   }
 
   private drawLabels(g: GameState) {
-    this.L.labels.removeChildren().forEach(c => c.destroy());
+    this.L.labels.removeChildren().forEach(c => c.destroy({children:true}));
     // connected components per controller
     const seen = new Set<string>();
     const best = new Map<string, { area: number; x: number; y: number; ids: string[] }>();
@@ -364,15 +406,56 @@ export class MapView {
       const areaPx = comp.area / (MAP.meta.kmPerPx ** 2);
       const size = Math.max(13, Math.min(92, Math.sqrt(areaPx) * 0.085));
       if (comp.ids.length < 2 && size < 18) continue;
-      const t = new Text({ text: def.name[this.lang].toUpperCase(), style: { fontFamily: 'Oswald, sans-serif', fontSize: size, fontWeight: '600', fill: darken(def.color, 0.42), letterSpacing: size * 0.28, stroke: { color: darken(def.color, 1.3), width: Math.max(1, size * 0.05) } } });
-      t.anchor.set(0.5); t.position.set(comp.x, comp.y); t.resolution = 1.5; t.alpha = 0.85;
-      // nudge the label off the nearest unit cluster
-      this.L.labels.addChild(t);
+      let xx=0,xy=0,yy=0;
+      for(const id of comp.ids){
+        const x=P[id].x-comp.x,y=P[id].y-comp.y;
+        xx+=x*x;xy+=x*y;yy+=y*y;
+      }
+      const line=new Container();
+      line.rotation=Math.max(-.84,Math.min(.84,Math.atan2(2*xy,xx-yy)/2));
+      line.position.set(comp.x,comp.y);
+      const letters=Array.from(def.name[this.lang].toUpperCase());
+      const font=Math.min(size,Math.sqrt(areaPx)*.88/letters.length);
+      for(const [i,letter] of letters.entries()){
+        if(letter===' ')continue;
+        const u=(i+.5)/letters.length-.5;
+        const t=new Text({text:letter,style:{fontFamily:'Oswald',fontSize:font,fontWeight:'600',fill:darken(def.color,.35),stroke:{color:0xffefc8,width:font*.045}}});
+        t.anchor.set(.5);t.resolution=2;
+        t.position.set(u*letters.length*font,font*(u*u*1.55-.18));
+        t.rotation=Math.atan(3.1*u/letters.length);
+        line.addChild(t);
+      }
+      this.L.labels.addChild(line);
     }
   }
 
   /** Towns: painted landmarks / regional skylines when the art pack has them, code-drawn otherwise. */
+  private labelHomes=new WeakMap<Text,number>();
+  private labelZoom=-1;
+  private layoutLabels(scale:number){
+    if(Math.abs(this.labelZoom-this.zoom)<.025)return;
+    this.labelZoom=this.zoom;
+    const boxes:number[][]=[];
+    for(const s of this.unitSprites.values()){
+      boxes.push([s.x-25*scale,s.x+25*scale,s.y-29*scale,s.y+22*scale]);
+    }
+    for(const t of this.cityLabels){
+      if(!this.labelHomes.has(t))this.labelHomes.set(t,t.y);
+      t.y=this.labelHomes.get(t)!;
+      const x=t.parent!.x,y=t.parent!.y+t.y*scale,w=t.width*scale*.5+3,h=t.height*scale+3;
+      t.visible=(t.label!=='province'||this.zoom>1.25)&&!boxes.some(([l,r,a,b])=>x+w>l&&x-w<r&&y>a&&y-h<b);
+      if(!t.visible&&t.label!=='province'){
+        t.y-=15;
+        const adjusted=y-15*scale;
+        t.visible=!boxes.some(([l,r,a,b])=>x+w>l&&x-w<r&&adjusted>a&&adjusted-h<b);
+        if(t.visible){boxes.push([x-w,x+w,adjusted-h,adjusted]);continue}
+        t.y+=15;
+      }
+      if(t.visible)boxes.push([x-w,x+w,y-h,y]);
+    }
+  }
   private buildCities() {
+    this.labelZoom=-1;
     for (const n of this.cityNodes) n.destroy({ children: true });
     this.cityNodes = []; this.cityLabels = [];
     type Kind = 'capital' | 'city' | 'industry' | 'port';
@@ -380,7 +463,13 @@ export class MapView {
       const p = P[id];
       const big = p.city || p.capital;
       const ind = (p.ind ?? 0) >= 3;
-      if (!big && !ind) continue;
+      if(!big&&!ind){
+        const t=new Text({text:p.name,style:{fontFamily:'Be Vietnam Pro',fontSize:10,fill:0xfff4de,stroke:{color:0x392f26,width:2.4}}});
+        t.label='province';t.anchor.set(.5,1);t.resolution=2;t.y=-19;
+        const node=new Container();node.position.set(p.x,p.y);node.addChild(t);
+        this.L.cities.addChild(node);this.cityNodes.push(node);this.cityLabels.push(t);
+        continue;
+      }
       const node = new Container();
       node.position.set(p.x, p.y - 2);
       const region = cityRegion(p.owner, p.lat, p.lon);
@@ -411,7 +500,7 @@ export class MapView {
       if (big) {
         const t = new Text({ text: p.name, style: { fontFamily: 'Be Vietnam Pro, sans-serif', fontSize: p.capital ? 13 : 11, fontWeight: p.capital ? '700' : '600', fill: p.capital ? 0xffe9a8 : 0xfdf8ea, stroke: { color: 0x1d1a14, width: 3.5 } } });
         t.anchor.set(0.5, 1); t.position.set(0, top - 2); t.resolution = 2;
-        this.cityLabels.push(t);
+        this.cityLabels.unshift(t);
         node.addChild(t);
       }
       this.cityNodes.push(node);
@@ -422,6 +511,15 @@ export class MapView {
   /** New painted textures arrived: rebuild towns and redraw unit figures in place. */
   private refreshArt() {
     if (this.destroyed) return;
+    for(const [sprite,kind,w] of this.marks){
+      const tex=this.art.image('terrain',kind);
+      if(!tex)continue;
+      sprite.visible=true;
+      sprite.texture=tex;
+      sprite.scale.set(w/tex.width);
+      sprite.tint=0xffffff;
+      sprite.alpha=kind==='P'?.22:.56;
+    }
     this.buildCities();
     const g = this.g;
     if (g) for (const [id, s] of this.unitSprites) { const u = g.units[id]; if (u) s.draw(u); }
@@ -439,6 +537,7 @@ export class MapView {
       s.setDone(u.nation === g.player && (u.acted || u.moved >= 99));
     }
     for (const [id, s] of this.unitSprites) if (!alive.has(id)) { s.destroy(); this.unitSprites.delete(id); }
+    this.labelZoom=-1;
     this.sortUnits();
   }
   private sortUnits() { this.L.units.children.sort((a, b) => a.y - b.y); }

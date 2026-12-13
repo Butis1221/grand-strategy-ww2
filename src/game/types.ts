@@ -37,6 +37,8 @@ export interface ProvinceDef {
 }
 
 export interface MapData {
+  rivers?: [string,number,number[]][];
+  lakes?: [string,number,number[]][];
   meta: { name: string; width: number; height: number; kmPerPx: number; sources: string[] };
   provinces: ProvinceDef[];
   neutral: number[][][];
