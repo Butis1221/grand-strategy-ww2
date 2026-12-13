@@ -5,7 +5,7 @@ import {
   landAt, unitsOf, enemiesOf, ctrl, hostile, friendly, capitalOf, assignLeader, navalAt, faction,
 } from './state';
 import {
-  type Fx, attackTargets, pickTarget, previewCombat, attack, landMoves, railMoves, moveUnit, cat, eq, isRangedUnit,
+  type Fx, attackTargets, pickTarget, previewCombat, attack, landMoves, moveUnit, cat, eq, isRangedUnit,
   airMoves, navalMoves, seaMoves, buildable, deploySites, buildUnit, unitCost, availableLeaders, canLead,
 } from './rules';
 
@@ -105,22 +105,12 @@ function advance(g: GameState, u: Unit, dEnemy: Map<string, number>, fx: Fx[]) {
     const crowd = P[o.prov].adj.filter(a => { const x = landAt(g, a); return x && x.nation === u.nation; }).length * 0.1;
     if (d + crowd < here && (!best || d + crowd < best.d)) best = { p: o.prov, d: d + crowd };
   }
-  if (here > 4 && u.moved === 0) {
-    for (const o of railMoves(g, u, 14).values()) {
-      const d = dEnemy.get(o.prov) ?? 99;
-      if (d >= 1 && d + 1 < (best?.d ?? here)) best = { p: o.prov, d: d + 1 };
-    }
-  }
   if (!best && u.moved === 0) {
     // no land route to the enemy: embark at a port, or rail to one
     for (const o of seaMoves(g, u).values()) {
       if (o.capture) continue;
       const d = dEnemy.get(o.prov) ?? 99;
       if (d >= 1 && d < (best?.d ?? Math.min(here, 60))) best = { p: o.prov, d };
-    }
-    if (!best && here >= 99 && !P[u.prov].port && Math.random() < 0.5) {
-      const port = [...railMoves(g, u, 12).values()].find(o => P[o.prov].port);
-      if (port) best = { p: port.prov, d: 0 };
     }
   }
   if (best) moveUnit(g, u, best.p, fx);
@@ -132,7 +122,7 @@ function guardCapital(g: GameState, n: string, dEnemy: Map<string, number>, fx: 
   if ((dEnemy.get(cap) ?? 99) > 4) return;
   const cands = unitsOf(g, n).filter(u => cat(u) === 'land' && !u.acted);
   for (const u of cands) {
-    const o = landMoves(g, u).get(cap) ?? railMoves(g, u).get(cap);
+    const o = landMoves(g, u).get(cap);
     if (o) { moveUnit(g, u, cap, fx, o); return; }
   }
 }
@@ -206,7 +196,7 @@ function produce(g: GameState, n: string, war: boolean, dEnemy: Map<string, numb
   const land = mine.filter(u => cat(u) === 'land').length;
   const air = mine.filter(u => cat(u) === 'air').length;
   const sea = mine.filter(u => cat(u) === 'naval').length;
-  const provs = LAND.filter(p => ctrl(g, p) === n).length;
+  const provs = LAND.filter(p => p===P[p].region && ctrl(g, p) === n).length;
   const minor = !BUILD_CAP[n];
   let cap = (BUILD_CAP[n] ?? 2) + (war ? Math.floor(Math.max(0, ns.funds) / 400) : 0);
   let budget = ns.funds - (war ? 10 : Math.max(30, ns.funds * 0.5));
@@ -220,7 +210,7 @@ function produce(g: GameState, n: string, war: boolean, dEnemy: Map<string, numb
       classes = r < 0.55 || minor ? ['inf', 'mtn', 'cav'] : r < 0.85 ? ['mtank', 'htank', 'ltank', 'td', 'mech'] : ['art', 'rocket', 'aa'];
     } else if (war && air < land / 3) classes = Math.random() < 0.5 ? ['fighter'] : ['tac', 'med', 'strat'];
     else if (war && navalPower && sea < (n === 'ENG' ? 14 : 8)) classes = n === 'GER' ? ['ss'] : ['dd', 'ss', 'cl', 'ca', 'bb', 'cv'];
-    else if (war) classes = Math.random() < 0.6 ? ['mtank', 'htank', 'td', 'inf'] : ['fighter', 'tac'];
+    else if (war && mine.length < wantLand*1.7+6) classes = Math.random() < 0.6 ? ['mtank', 'htank', 'td', 'inf'] : ['fighter', 'tac'];
     else break;
     const e = pickEquip(g, n, list, classes, budget) ?? pickEquip(g, n, list, ['inf'], budget);
     if (!e) break;

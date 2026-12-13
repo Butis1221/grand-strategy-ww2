@@ -1,3 +1,11 @@
+## Hex movement and historical photographs · 2026-12-13
+
+Start as Germany. Check the [opening newspaper](screens/hex-news.jpg) and follow the credit link. All 87 stories have local historical material. Some reuse context photos or maps. The [German roster](screens/hex-people.jpg) now uses 29 individual archival portraits. Image authors, sources, edits and licenses are listed in public/art/archive.html.
+
+Select the infantry at Wien and hover over Nitra. The [route](screens/hex-path.jpg) passes through Bratislava for two points. Each edge costs one point. Contact can end a march early. The 3,583 hexes approximate coastlines and borders. Earlier saves redistribute stacks to available cells. Two or three adjacent enemies of the same domain reduce attack and defense by 20%. Four to six reduce them by 40%. Air units are exempt. Check the unit panel and the [attack sequence](screens/hex-fire.jpg) at normal speed. Infantry changes pose and other unit types use movement and effects specific to their class.
+
+Rebuild cells with python3 scripts/hex_grid.py after changing the geographic map. Automated checks cover routes, occupancy, flanking, save migration and asset coverage. Chrome desktop was tested. Physical phones remain untested.
+
 ## Field recordings and score · 2026-12-13
 
 The 78 sound families use original offline synthesis, with three variants per family. Run `npm run dev` and visit `/?audiolab`. The triangle auditions the mix. Numbered buttons isolate a variant. Listen for direction and pitch changes on the flyby, overlapping transients in the land battle and the low roll under winter wind. Use the square to stop playback. The score buttons solo each stem. The campaign mixes the four synchronized map parts using nearby battles and capital pressure.

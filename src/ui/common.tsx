@@ -72,13 +72,14 @@ export function LeaderCard({ g, lang, action,game }: { g: GeneralDef; lang: Lang
   const stats=game?career(game,g):null;
   return (
     <div className="leader">
-      <Portrait g={g} size={58} />
+      <Portrait g={g} size={g.nation==='GER'?84:58} />
       <div className="leader-body">
         <div className="leader-name">{g.name} <Stars n={stats?.rank??g.rank} /> <button className="listen" title={t('listenOrder',lang)} onClick={()=>void audio.mixer.order(g.id)}>♫</button></div>
         <div className="muted small">{nationName(g.nation, lang)} · {g.born}–{g.died} · {g.kind === 'hero' ? t('hero', lang) : g.kind === 'admiral' ? '⚓' : g.kind === 'air' ? '✈' : '⚔'}</div>
         {stats && <div className="doctrine">{t('level',lang)} {stats.level} · {stats.level===10?'MAX':stats.xp%30+'/30 XP'} · ⚔ +{stats.attack}% · 🛡 +{stats.defense}%{stats.rank<5 && <> · ★ +{60-stats.xp%60} XP</>}</div>}
         <div className="ratings"  title={t('rating', lang)}>⚔{g.atk} 🛡{g.def} ➤{g.mob} ⛽{g.log}</div>
         <div className="traits">{g.traits.map(tr => <details className="trait" key={tr}><summary>{tx(TRAITS[tr]?.name, lang)}</summary>{tx(TRAITS[tr]?.desc, lang)}</details>)}</div>
+        {g.nation==='GER' && <a className="photo-source" target="_blank" rel="noreferrer" href={import.meta.env.BASE_URL+'art/archive.html#portraits/'+g.id}>{t('sourcePhoto',lang)} ↗</a>}
         <div className="bio">{tx(g.bio, lang)}</div>
         {action}
       </div>

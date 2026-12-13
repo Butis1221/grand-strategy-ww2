@@ -1,6 +1,9 @@
 import type { Lang, LText } from './game/types';
 
 const S = {
+  kremlin: {vi:'Stalin và Ribbentrop sau lễ ký · Moskva, 23/8/1939',en:'Stalin and Ribbentrop after the signing · Moscow, 23 Aug 1939'},
+  archive: {vi:'Tư liệu minh họa lịch sử',en:'Historical context'},
+  sourcePhoto: {vi:'Nguồn tư liệu',en:'Archive credit'},
   level: { vi: 'Cấp', en: 'Lv' },
   production: { vi: 'Sản xuất', en: 'Production' },
   city: { vi: 'Thành phố', en: 'City' },
@@ -92,7 +95,9 @@ const S = {
   noCommander: { en: 'No commander', vi: 'Chưa có chỉ huy' },
   selectUnitFirst: { en: 'Select one of your units on the map first.', vi: 'Hãy chọn một đơn vị của bạn trên bản đồ trước.' },
   disband: { en: 'Disband', vi: 'Giải tán' },
-  moveHint: { en: 'Green: march · Blue: rail/sea transport · Red: attack', vi: 'Xanh lá: hành quân · Xanh dương: đường sắt/tàu biển · Đỏ: tấn công' },
+  steps: {vi:'ô',en:'hexes'},
+  flanks: {vi:'hướng bị kẹp',en:'hostile sides'},
+  moveHint: {vi:'1 ô = 1 điểm. Số trên ô là chi phí. Xanh lá để đi, xanh lam để đổ bộ, đỏ để đánh. Bị kẹp 2 hướng giảm 20%, 4 hướng giảm 40% công và thủ.',en:'1 hex = 1 point. Numbers show cost. Green moves, blue landings, red attacks. Two hostile sides reduce attack and defence by 20%, four by 40%.'},
   atWar: { en: 'At war', vi: 'Đang chiến tranh' },
   alliedTo: { en: 'Allied', vi: 'Đồng minh' },
   neutral: { en: 'Neutral', vi: 'Trung lập' },
@@ -148,8 +153,8 @@ const S = {
   casualties: { en: 'Losses', vi: 'Tổn thất' },
   kills: { en: 'Units destroyed', vi: 'Đơn vị tiêu diệt' },
   modernName: { en: 'Today', vi: 'Ngày nay' },
-  realPortraitNote: { en: 'Portraits are stylised illustrations. You can drop your own images into public/portraits/<id>.webp.', vi: 'Chân dung là hình minh họa cách điệu. Bạn có thể đặt ảnh riêng vào public/portraits/<id>.webp.' },
-  tutorial1: { en: 'Click one of your units to select it. Click a green province to move, a red one to attack.', vi: 'Nhấn vào đơn vị của bạn để chọn. Nhấn tỉnh màu xanh để di chuyển, tỉnh màu đỏ để tấn công.' },
+  realPortraitNote: {en:'The German roster uses archival photographs. Other portraits are illustrations.',vi:'Các nhân vật Đức dùng ảnh tư liệu. Các nước khác dùng tranh minh họa.'},
+  tutorial1: { en: 'Click one of your units to select it. Follow the arrows to a green hex to move, or select a red hex to attack.', vi: 'Nhấn vào đơn vị của bạn để chọn. Theo mũi tên đến ô xanh để di chuyển, nhấn ô đỏ để tấn công.' },
   tutorial2: { en: 'Open Production to buy divisions, aircraft and ships. Assign famous commanders to boost your units.', vi: 'Mở Sản xuất để mua sư đoàn, máy bay và tàu chiến. Bổ nhiệm các danh tướng để tăng sức mạnh đơn vị.' },
   tutorial3: { en: 'Each turn is one week. History unfolds around you – events follow the real dates.', vi: 'Mỗi lượt là một tuần. Lịch sử diễn ra quanh bạn – sự kiện theo đúng ngày tháng thực tế.' },
   gotIt: { en: 'Got it', vi: 'Đã hiểu' },

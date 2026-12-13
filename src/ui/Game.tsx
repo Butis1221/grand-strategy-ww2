@@ -10,7 +10,7 @@ import {artUrl,hasArt} from '../art/assets';
 import { GENERAL_BY_ID, TRAITS } from '../data/generals';
 import { CLASSES } from '../data/classes';
 import { unitsAt, landAt } from '../game/state';
-import { activeSkills,provinceIncome, maxMove, previewCombat, pickTarget, availableLeaders, canLead } from '../game/rules';
+import { encirclement,activeSkills,provinceIncome, maxMove, previewCombat, pickTarget, availableLeaders, canLead } from '../game/rules';
 import { Bar, EquipStats, Flag, Modal, Portrait, Specs, Stars } from './common';
 import { BuildPanel, GeneralsPanel, DiplomacyPanel, Encyclopedia, Chronicle, GameMenu } from './Panels';
 import { EventModal } from './EventModal';
@@ -35,7 +35,7 @@ function MapCanvas() {
       if (g) {
         view.syncAll(g);
         const cap = NATION_BY_ID[g.player]?.capital;
-        if (cap) view.centerOn(cap, 0.75, true);
+        if (cap) view.centerOn(cap, 1.25, true);
       }
       useStore.setState({ view });
     });
@@ -81,6 +81,7 @@ function UnitCard({ u, selected }: { u: Unit; selected: boolean }) {
   const gen = u.general ? GENERAL_BY_ID[u.general] : null;
   const hero = u.hero ? GENERAL_BY_ID[u.hero] : null;
   const mine = u.nation === g!.player;
+  const pressure=encirclement(g!,u);
   const canGetLeader = mine && availableLeaders(g!, g!.player).some(x => canLead(x, u));
   return (
     <div className={`ucard ${selected ? 'sel' : ''}`} onClick={() => { audio.sfx('select'); selectUnit(u.id); }}>
@@ -95,6 +96,7 @@ function UnitCard({ u, selected }: { u: Unit; selected: boolean }) {
         <span>{t('experience', lang)}</span><Bar value={u.xp} color="#f4c24a" /><b>{'▲'.repeat(Math.floor(u.xp / 20)) || '–'}</b>
       </div>
       <div className="doctrine">{perk(u.cls,lang)}</div>
+      {pressure.penalty>0 && <div className="neg small">{pressure.directions} {t('flanks',lang)} · −{pressure.penalty}%</div>}
       <div className="uc-tags">
         <span>➤ {Math.max(0, maxMove(u) - u.moved)}/{maxMove(u)}</span>
         {u.entrench > 0 && <span>⛏ {t('entrenched', lang)} {u.entrench}</span>}
@@ -148,9 +150,9 @@ function SidePanel() {
 }
 
 function Tooltip() {
-  const { hover, g, settings, selUnit, targets } = useStore();
+  const { hover, g, settings, selUnit, targets,moves,busy } = useStore();
   const lang = settings.lang;
-  if (!hover || !g) return null;
+  if (busy || !hover || !g) return null;
   const p = P[hover.prov];
   if (!p) return null;
   const ps = g.provinces[hover.prov];
@@ -165,12 +167,16 @@ function Tooltip() {
         ...activeSkills(g,tgt,sel,hover.prov,'def').map(id=>'🛡 '+tx(TRAITS[id].name,lang)),
       ] }; }
   }
+  const route=moves?.get(hover.prov);
+  const pressure=land&&encirclement(g,land);
   const n = unitsAt(g, hover.prov).length;
   return (
     <div className="tooltip" style={{ left: hover.x + 16, top: hover.y + 12 }}>
       <b>{p.name}</b>{ps?.ctrl && <span className="muted"> · {nationName(ps.ctrl, lang)}</span>}
       {p.kind === 'land' && <div className="small muted">{terrainName(p.terrain, lang)}{ps.fort ? ` · ${t('fort', lang)} ${ps.fort}` : ''}</div>}
       {land && <div className="small">{land.name} · {Math.round(land.str)}%</div>}
+      {route && <div className="doctrine">➤ {route.path.length-1} {t('steps',lang)} · {route.path.slice(1).map(id=>P[id].name).join(' → ')}</div>}
+      {!!pressure?.penalty && <div className="neg">{pressure.directions} {t('flanks',lang)} · −{pressure.penalty}%</div>}
       {n > 1 && <div className="small muted">+{n - 1}</div>}
       {preview && <div className="tt-preview">{t('expected', lang)}: <span className="neg">{t('enemy', lang)} −{preview.d}</span> / <span className="warn">{t('you', lang)} −{preview.a}</span>{preview.perk && <div className="doctrine">{preview.perk}</div>}{preview.skills.map(s=><div className="doctrine" key={s}>{s}</div>)}</div>}
     </div>

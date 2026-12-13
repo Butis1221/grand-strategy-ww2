@@ -13,8 +13,14 @@ type AnchoredTexture = Texture & { ox?: number; oy?: number };
  */
 export class UnitSprite extends Container {
   unitId: number;
+  nation: string;
+  unitClass: Unit["cls"];
   cat: 'land' | 'air' | 'naval';
   selected = false;
+  private squad=new Graphics();
+  private pressure=new Graphics();
+  private posing=false;
+  private cloth=0x63644a;
   private ring = new Graphics();
   private base = new Graphics();
   private detail=new Graphics();
@@ -31,11 +37,12 @@ export class UnitSprite extends Container {
   constructor(u: Unit, private art: ArtFactory) {
     super();
     this.unitId = u.id;
+    this.unitClass=u.cls;this.nation=u.nation;
     this.cat = CLASSES[u.cls].cat;
     this.txt = new Text({ text: '', style: { fontFamily: 'Oswald, sans-serif', fontSize: 9.5, fill: 0xffffff, fontWeight: '600' } });
     this.txt.anchor.set(0.5);
     this.txt.resolution = 3;
-    this.addChild(this.ring, this.base, this.flag, this.figure, this.detail, this.plate, this.txt, this.marks, this.medals);
+    this.addChild(this.ring, this.base, this.flag, this.figure, this.detail, this.plate, this.txt, this.marks, this.medals,this.squad,this.pressure);
     this.eventMode = 'none';
     this.draw(u);
   }
@@ -49,8 +56,10 @@ export class UnitSprite extends Container {
     const key=[u.cls,u.equip,u.nation,u.str,u.xp,u.outOfSupply,u.general,u.hero].join('/');
     if(!force&&key===this.appearance)return;
     this.appearance=key;
+    this.unitClass=u.cls;this.nation=u.nation;
     this.detail.visible=true;
     const col = NATION_BY_ID[u.nation]?.color ?? 0x777777;
+    this.cloth=({GER:0x69776e,ENG:0x958457,SOV:0x887644,USA:0x787a44,FRA:0x626e76} as Record<string,number>)[u.nation]??shade(col,1.2);
     const painted = this.art.unitImage(u);
     const tex = (painted ?? this.art.unit(u.cls, u.nation, this.cat)) as AnchoredTexture;
     this.figure.texture = tex;
@@ -168,7 +177,73 @@ export class UnitSprite extends Container {
     this.figure.scale.x=Math.abs(this.figure.scale.x)*this.direction;
     this.detail.scale.x=this.direction;
   }
+  setPressure(amount:number){
+    const p=this.pressure.clear();
+    if(!amount)return;
+    for(const y of (amount>=40?[0,6]:[0]))
+      p.poly([-26,y+15,-21,y+19,-16,y+15],false).stroke({width:3,color:amount>=40?0xff513a:0xffba50});
+  }
+  showAircraft(visible:boolean){this.figure.visible=visible;this.detail.visible=visible}
+  rest(){
+    this.posing=false;
+    this.squad.clear();this.figure.visible=true;
+    this.figure.x=0;this.figure.y=this.home;this.figure.rotation=0;
+  }
+  // Three phases: take position, fire, return to the illustrated idle pose.
+  attackPose(t:number,foot:boolean){
+    this.posing=true;
+    const k=Math.min(1,t,3-t);
+    const pulse=t>1&&t<2?Math.sin((t-1)*Math.PI):0;
+    if(!foot){
+      const gun=['rocket','art','aa'].includes(this.unitClass);
+      const cavalry=this.unitClass==='cav';
+      const roll=this.cat==='naval'?.12:this.cat==='air'?-.24:gun?-.22:cavalry?-.14:-.065;
+      this.figure.rotation=this.direction*(roll*k+.09*pulse);
+      this.figure.x=this.direction*(k*(cavalry?10:gun?1:4)-pulse*(gun?7:this.cat==='naval'?4:9));
+      this.figure.y=this.home-(this.cat==='air'?8*k:cavalry?5*k:0)+pulse*2;
+      const g=this.squad.clear();
+      g.scale.x=this.direction;
+      if(this.armour || gun || cavalry){
+        for(let j=0;j<5;j++){
+          const progress=(t*.6+j*.2)%1;
+          g.circle(-12-progress*16,10-progress*(3+j),1.6+progress*3)
+            .fill({color:0xceb382,alpha:(1-progress)*k*.55});
+        }
+      }else if(this.cat==='naval'){
+        for(let j=-1;j<=1;j++){
+          const f=Math.max(0,1-Math.abs(t-1.15-j*.14)*5);
+          if(f)g.circle(j*12,-5,3+6*f).fill({color:0xffcb6a,alpha:f});
+        }
+      }
+      return;
+    }
+    this.figure.visible=false;
+    const g=this.squad.clear(),coat=this.cloth;
+    g.scale.x=this.direction;
+    const limb=(x:number,y:number,a:number,b:number,color:number,size:number)=>{
+      g.moveTo(x,y).lineTo(a,b).stroke({width:size+1.4,color:0x221c15,cap:'round'});
+      g.moveTo(x,y).lineTo(a,b).stroke({width:size,color,cap:'round'});
+    };
+    for(const i of [-1,1,0]){
+      const x=14*i,y=i===0?11:6;
+      const bend=k*(i===0?7:3),hip=y-12+bend,shoulder=hip-11;
+      const kick=t>=1&&t<2?Math.max(0,Math.sin((t-1)*Math.PI*4+i))*2:0;
+      const sx=x+3*k-kick;
+      limb(x,hip,x-6-k*2,y,shade(coat,.64),4);
+      limb(x,hip,x+5,hip+4,coat,4);limb(x+5,hip+4,x+5,y,shade(coat,.8),4);
+      limb(x,hip,sx,shoulder,coat,8);
+      g.circle(sx+1,shoulder-6,4).fill(0xd9ac80).stroke({width:1,color:0x231c17});
+      g.roundRect(sx-4,shoulder-11,10,6,2.5).fill(shade(coat,.8)).stroke({width:1,color:0x181914});
+      limb(sx-4,shoulder-6,sx+6,shoulder-6,coat,1);
+      const hand=shoulder+5-6*k;
+      limb(sx,shoulder,sx+7,hand,coat,3);
+      limb(sx-3,shoulder+3-3*k,sx+14,shoulder+10-11*k,0x785438,2.4);
+      limb(sx+12,hand,sx+18,shoulder+12-13*k,0x34302a,1);
+      if(kick>1.5)g.poly([sx+18,hand,sx+24,hand-3,sx+22,hand,sx+25,hand+3]).fill(0xffdf78);
+    }
+  }
   motion(time:number){
+    if(this.posing)return;
     const phase=time*2+this.unitId*1.7;
     if(this.cat==='air'){
       this.figure.y=this.home+Math.sin(phase)*1.9;

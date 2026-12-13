@@ -1,5 +1,5 @@
 import type { Faction, GameState, NationId, ProvState, Unit, LText, LogEntry } from './types';
-import { P, LAND, SEA, isLand } from './map';
+import { P, LAND, SEA, isLand, isSea, distFrom } from './map';
 import { NATIONS, NATION_BY_ID } from '../data/nations';
 import { EQUIP_BY_ID } from '../data/equipment';
 import { CLASSES } from '../data/classes';
@@ -42,7 +42,8 @@ export function createGame(player: NationId, difficulty = 2): GameState {
     provinces, units: {}, nextUnitId: 1, nations, wars: [], firedEvents: [], pendingEvents: [], log: [], stats: { battles: 0 },
   };
   for (const [a, b] of START_WARS) addWar(g, a, b);
-  for (const d of DEPLOYMENT) spawnUnit(g, d[0], d[1], d[2], d[3], d[4], d[5] ?? 100);
+  const priority=(id:string)=>['land','air','naval'].indexOf(CLASSES[EQUIP_BY_ID[id].cls].cat);
+  for (const d of [...DEPLOYMENT].sort((a,b)=>priority(a[2])-priority(b[2]))) spawnUnit(g, d[0], d[1], d[2], d[3], d[4], d[5] ?? 100);
   for (const u of Object.values(g.units)) { u.moved = 0; u.acted = false; u.org = 100; }
   return g;
 }
@@ -83,6 +84,32 @@ export const unitsAt = (g: GameState, p: string): Unit[] => {
   const out: Unit[] = []; const l = landAt(g, p); if (l) out.push(l); const a = airAt(g, p); if (a) out.push(a); out.push(...navalAt(g, p)); return out;
 };
 
+export function occupied(g:GameState,id:string) {
+  const i=idx(g);
+  return i.land.has(id)||i.air.has(id)||i.naval.has(id);
+}
+
+// Old campaigns and scripted reinforcements can contain stacked counters.
+export function openCell(g:GameState,p:string,n:string,kind:'land'|'air'|'naval'){
+  if(!occupied(g,p))return p;
+  for(const q of distFrom(p,8).keys()){
+    if(occupied(g,q))continue;
+    if(kind==='naval'?isSea(q):isLand(q)&&friendly(g,n,ctrl(g,q)))return q;
+  }
+}
+export function migrateHexes(g:GameState){
+  for(const p of Object.values(P))if(!g.provinces[p.id]){
+    const parent=g.provinces[p.region!];
+    g.provinces[p.id]={...parent,fort:0,dmg:0};
+  }
+  const units=Object.values(g.units).sort((a,b)=>Number(CLASSES[a.cls].cat!=='land')-Number(CLASSES[b.cls].cat!=='land'));
+  g.units={}; rebuildIdx(g);
+  for(const u of units){
+    const dest=openCell(g,u.prov,u.nation,CLASSES[u.cls].cat);
+    if(!dest)throw Error('No free cell '+u.prov);
+    u.prov=dest; g.units[u.id]=u; addToIdx(idx(g),u);
+  }
+}
 export function placeUnit(g: GameState, u: Unit, prov: string) {
   const i = idx(g);
   removeFromIdx(i, u);
@@ -100,6 +127,9 @@ export function removeUnit(g: GameState, u: Unit) {
 export function spawnUnit(g: GameState, nation: NationId, prov: string, equip: string, name: string, general?: string, str = 100): Unit | null {
   const e = EQUIP_BY_ID[equip];
   if (!e || !P[prov]) { console.warn('bad spawn', nation, prov, equip); return null; }
+  const cell=openCell(g,prov,nation,CLASSES[e.cls].cat);
+  if(!cell)return null;
+  prov=cell;
   const u: Unit = {
     id: g.nextUnitId++, nation, equip, cls: e.cls, name, prov, str, org: 70, xp: 0,
     moved: 99, acted: true, entrench: 0,

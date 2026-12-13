@@ -1,3 +1,4 @@
+import {regions} from './hex';
 import {career, award, roles, industry, advantage} from './command';
 import type { GameState, Unit, NationId, Equipment, UnitClass, TraitId, GeneralDef } from './types';
 import { P, isLand, isSea, dist, distFrom, LAND } from './map';
@@ -6,7 +7,7 @@ import { CLASSES } from '../data/classes';
 import { GENERALS, GENERAL_BY_ID } from '../data/generals';
 import { NATION_BY_ID } from '../data/nations';
 import {
-  landAt, airAt, navalAt, placeUnit, removeUnit, spawnUnit, friendly, hostile, atWar, allied, ctrl, coresOf,
+  occupied, landAt, airAt, navalAt, placeUnit, removeUnit, spawnUnit, friendly, hostile, atWar, allied, ctrl, coresOf,
   controlledBy, unitsOf, capitalOf, isWinter, isMud, inWinterZone, log, ym, removeWar, EXILE_NATIONS, nationLabel,
 } from './state';
 
@@ -35,28 +36,18 @@ const nationTrait = (n: string, t: string) => !!NATION_BY_ID[n]?.traits.some(x =
 // ============================================================ movement
 export function maxMove(u: Unit) {
   let m = eq(u).move ?? CLASSES[u.cls].move;
+  if(cat(u)==='land')m+=1;
+  if(cat(u)==='air')m=(eq(u).range??2)+2;
   if (CLASSES[u.cls].mobile && hasTrait(u, 'blitz')) m += 1;
   return m;
 }
 export const movesLeft = (u: Unit) => Math.max(0, maxMove(u) - u.moved);
-const VEHICLE = new Set<UnitClass>(['mot', 'mech', 'ltank', 'mtank', 'htank', 'td', 'art', 'rocket', 'aa']);
-
-function terrainCost(g: GameState, u: Unit, p: string) {
-  const t = P[p].terrain;
-  const veh = VEHICLE.has(u.cls);
-  let c = 1;
-  if (t === 'M') c = u.cls === 'mtn' ? 1 : 2;
-  else if (t === 'S' && veh) c = 2;
-  else if (t === 'F' && veh && (u.cls === 'htank')) c = 2;
-  if (veh && isMud(g) && inWinterZone(p)) c += 1;
-  return c;
-}
 function blitzCapable(g: GameState, u: Unit) {
   return CLASSES[u.cls].mobile && (nationTrait(u.nation, 'blitz') || hasTrait(u, 'blitz'));
 }
 export const enemyLandNear = (g: GameState, n: string, p: string) => P[p].adj.some(a => { const e = landAt(g, a); return !!e && hostile(g, n, e.nation); });
 
-export interface MoveOpt { prov: string; path: string[]; capture: boolean; mode: 'march' | 'rail' | 'sea' }
+export interface MoveOpt { prov: string; path: string[]; capture: boolean; mode: 'march' | 'sea' }
 
 /** All provinces a land unit can reach this turn by marching. */
 export function landMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
@@ -64,23 +55,21 @@ export function landMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   if (u.acted || cat(u) !== 'land') return out;
   const start = movesLeft(u);
   if (start <= 0) return out;
-  type S = { p: string; left: number; path: string[]; first: boolean };
+  type S = { p: string; left: number; path: string[] };
   const best = new Map<string, number>([[u.prov, start]]);
-  const queue: S[] = [{ p: u.prov, left: start, path: [u.prov], first: true }];
+  const queue: S[] = [{ p: u.prov, left: start, path: [u.prov] }];
   while (queue.length) {
     const s = queue.shift()!;
     for (const q of P[s.p].adj) {
       if (!isLand(q)) continue;
       const c = ctrl(g, q);
       const occupant = landAt(g, q);
-      const cost = terrainCost(g, u, q);
-      if (cost > s.left && !s.first) continue;
-      let left = Math.max(0, s.left - cost);
+      let left = s.left - 1;
       let capture = false;
       if (friendly(g, u.nation, c)) {
-        if (occupant && !friendly(g, u.nation, occupant.nation)) continue;
+        if (occupied(g,q)) continue;
       } else if (hostile(g, u.nation, c)) {
-        if (occupant) continue;
+        if (occupant || (occupied(g,q) && !hostile(g,u.nation,(airAt(g,q)??navalAt(g,q)[0])?.nation??null))) continue;
         capture = true;
         if (!blitzCapable(g, u)) left = 0;
       } else continue; // neutral or unowned: impassable
@@ -89,8 +78,8 @@ export function landMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
       if (!occupant && !out.has(q)) out.set(q, { prov: q, path, capture, mode: 'march' });
       if ((best.get(q) ?? -1) < left) {
         best.set(q, left);
-        // cannot continue past a captured province unless blitz; occupied friendly provinces can be passed through
-        if (left > 0) queue.push({ p: q, left, path, first: false });
+        // Controlled fronts stop the route, even with movement remaining.
+        if (left > 0) queue.push({ p: q, left, path });
       }
     }
   }
@@ -98,32 +87,13 @@ export function landMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   return out;
 }
 
-/** Strategic redeployment by rail through friendly territory (uses the whole turn). */
-export function railMoves(g: GameState, u: Unit, maxSteps = 10): Map<string, MoveOpt> {
-  const out = new Map<string, MoveOpt>();
-  if (cat(u) !== 'land' || u.moved > 0 || u.acted) return out;
-  if (!friendly(g, u.nation, ctrl(g, u.prov))) return out;
-  const seen = new Map<string, string[]>([[u.prov, [u.prov]]]);
-  let frontier = [u.prov];
-  for (let k = 0; k < maxSteps && frontier.length; k++) {
-    const next: string[] = [];
-    for (const f of frontier) for (const q of P[f].adj) {
-      if (!isLand(q) || seen.has(q) || !friendly(g, u.nation, ctrl(g, q))) continue;
-      const path = [...seen.get(f)!, q];
-      seen.set(q, path); next.push(q);
-      if (!landAt(g, q) && !enemyLandNear(g, u.nation, q)) out.set(q, { prov: q, path, capture: false, mode: 'rail' });
-    }
-    frontier = next;
-  }
-  return out;
-}
-
 /** Naval transport of a land unit from a friendly port to any coastal province (landing on empty enemy coasts captures them). */
 export function seaMoves(g: GameState, u: Unit, maxZones = 6): Map<string, MoveOpt> {
   const out = new Map<string, MoveOpt>();
   if (cat(u) !== 'land' || u.moved > 0 || u.acted) return out;
+  maxZones=Math.min(maxZones,movesLeft(u)-1);
   const here = P[u.prov];
-  if (!here.port || !friendly(g, u.nation, ctrl(g, u.prov))) return out;
+  if (maxZones<1 || !here.port || !friendly(g, u.nation, ctrl(g, u.prov))) return out;
   const zones = new Map<string, string[]>();
   let frontier: string[] = [];
   for (const z of here.adj) if (isSea(z) && seaPassable(g, u.nation, z)) { zones.set(z, [u.prov, z]); frontier.push(z); }
@@ -133,19 +103,14 @@ export function seaMoves(g: GameState, u: Unit, maxZones = 6): Map<string, MoveO
     frontier = next;
   }
   for (const [z, path] of zones) for (const q of P[z].adj) {
-    if (!isLand(q) || q === u.prov || out.has(q) || landAt(g, q)) continue;
+    if (!isLand(q) || q === u.prov || out.has(q) || occupied(g,q)) continue;
     const c = ctrl(g, q);
     if (friendly(g, u.nation, c)) out.set(q, { prov: q, path: [...path, q], capture: false, mode: 'sea' });
     else if (hostile(g, u.nation, c)) out.set(q, { prov: q, path: [...path, q], capture: true, mode: 'sea' });
   }
   return out;
 }
-function seaPassable(g: GameState, n: string, z: string) {
-  const ships = navalAt(g, z);
-  const enemy = ships.some(s => hostile(g, n, s.nation) && s.cls !== 'ss');
-  const own = ships.some(s => friendly(g, n, s.nation));
-  return !enemy || own;
-}
+function seaPassable(g:GameState,_nation:string,z:string){return !occupied(g,z)}
 
 export function navalMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   const out = new Map<string, MoveOpt>();
@@ -157,8 +122,9 @@ export function navalMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   while (queue.length) {
     const s = queue.shift()!;
     for (const q of P[s.p].adj) {
+      if(occupied(g,q))continue;
       if (isSea(q)) {
-        const left = navalAt(g, q).some(x => hostile(g, u.nation, x.nation)) ? 0 : s.left - 1;
+        const left = s.left - 1;
         if ((seen.get(q) ?? -1) >= left) continue;
         seen.set(q, left);
         out.set(q, { prov: q, path: [...s.path, q], capture: false, mode: 'march' });
@@ -175,10 +141,17 @@ export function navalMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
 export function airMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   const out = new Map<string, MoveOpt>();
   if (cat(u) !== 'air' || u.acted || u.moved > 0) return out;
-  const r = (eq(u).range ?? 2) + 2;
-  for (const [q, d] of distFrom(u.prov, r)) {
-    if (d === 0 || !isLand(q) || airAt(g, q) || !friendly(g, u.nation, ctrl(g, q))) continue;
-    out.set(q, { prov: q, path: [u.prov, q], capture: false, mode: 'march' });
+  const queue=[[u.prov]],seen=new Set([u.prov]);
+  for(const path of queue){
+    if(path.length>movesLeft(u))continue;
+    for(const q of P[path.at(-1)!].adj){
+      if(seen.has(q))continue;
+      seen.add(q);
+      const route=[...path,q];
+      queue.push(route);
+      if(isLand(q)&&!occupied(g,q)&&friendly(g,u.nation,ctrl(g,q)))
+        out.set(q,{prov:q,path:route,capture:false,mode:'march'});
+    }
   }
   return out;
 }
@@ -188,14 +161,15 @@ export function allMoves(g: GameState, u: Unit): Map<string, MoveOpt> {
   if (c === 'air') return airMoves(g, u);
   if (c === 'naval') return navalMoves(g, u);
   const m = landMoves(g, u);
-  for (const [k, v] of railMoves(g, u)) if (!m.has(k)) m.set(k, v);
-  for (const [k, v] of seaMoves(g, u)) if (!m.has(k)) m.set(k, v);
+
+  for (const [k, v] of seaMoves(g, u)) if ((m.get(k)?.path.length??Infinity)>v.path.length) m.set(k, v);
   return m;
 }
 
 /** Execute a move. Returns false if not allowed. */
 export function moveUnit(g: GameState, u: Unit, to: string, fx: Fx[], opt?: MoveOpt): boolean {
-  const o = opt ?? allMoves(g, u).get(to);
+  const o = allMoves(g,u).get(to);
+  if(opt && opt.prov!==to)return false;
   if (!o) return false;
   fx.push({ type: 'move', unit: u.id, path: o.path, nation: u.nation });
   const c = cat(u);
@@ -203,7 +177,7 @@ export function moveUnit(g: GameState, u: Unit, to: string, fx: Fx[], opt?: Move
     // capture every hostile province along a blitz path
     for (const p of o.path.slice(1)) if (isLand(p) && hostile(g, u.nation, ctrl(g, p)) && !landAt(g, p)) captureProvince(g, p, u.nation, fx);
     placeUnit(g, u, to);
-    if (o.mode === 'march') u.moved += o.path.slice(1).reduce((s, p) => s + (isLand(p) ? terrainCost(g, u, p) : 1), 0);
+    if (o.mode === 'march') u.moved += o.path.length-1;
     if (o.mode !== 'march' || o.capture && !blitzCapable(g, u) || enemyLandNear(g, u.nation, to)) u.moved = 99;
     if (o.mode !== 'march') { u.acted = true; u.org = Math.max(20, u.org - (o.mode === 'sea' ? 25 : 10)); }
     u.entrench = 0;
@@ -309,13 +283,22 @@ function rawDefense(d: Unit, a: Unit): number {
   return Math.max(1, ed.def);
 }
 
+export function encirclement(g:GameState,u:Unit) {
+  const kind=cat(u);
+  const directions=kind==='air'?0:P[u.prov].adj.filter(q=>{
+    const foe=kind==='land'?landAt(g,q):navalAt(g,q)[0];
+    return foe && foe.str>0 && hostile(g,u.nation,foe.nation);
+  }).length;
+  return {directions,penalty:directions>=4?40:directions>=2?20:0};
+}
+
 interface Ctx { g: GameState; prov: string; role: 'att' | 'def'; vs: Unit; active?:TraitId[] }
 function mult(u: Unit, c: Ctx): number {
   const { g, prov, role } = c;
   const gd = gen(u), hd = hero(u);
   const t = isLand(prov) ? P[prov].terrain! : 'P';
   const ca = cat(u);
-  let m = 1;
+  let m = 1-encirclement(g,u).penalty/100;
   // leaders
   let command = 0;
   for (const leader of [gd,hd]) {
@@ -532,9 +515,9 @@ export function captureProvince(g: GameState, p: string, by: NationId, fx: Fx[])
 function relocate(g: GameState, u: Unit, fx: Fx[]) {
   const c = cat(u);
   let dest: string | undefined;
-  if (c === 'naval') dest = P[u.prov].adj.find(z => isSea(z));
+  if (c === 'naval') dest = P[u.prov].adj.find(z => isSea(z)&&!occupied(g,z));
   else {
-    for (const [q, d] of distFrom(u.prov, 4)) if (d > 0 && isLand(q) && friendly(g, u.nation, ctrl(g, q)) && !airAt(g, q)) { dest = q; break; }
+    for (const [q, d] of distFrom(u.prov, 4)) if (d > 0 && isLand(q) && friendly(g, u.nation, ctrl(g, q)) && !occupied(g,q)) { dest = q; break; }
   }
   if (dest) { fx.push({ type: 'move', unit: u.id, path: [u.prov, dest], nation: u.nation }); placeUnit(g, u, dest); u.moved = 99; }
   else { fx.push({ type: 'destroy', unit: u.id, prov: u.prov }); killUnit(g, u); }
@@ -600,7 +583,7 @@ export function annex(g: GameState, n: string, by: string, fx: Fx[]) {
 // ============================================================ economy & production
 export function provinceIncome(g: GameState, p: string, n: string) {
   const d = P[p], ps = g.provinces[p];
-  let v = 1 + (d.city ? 2 : 0) + (d.capital ? 4 : 0) + (d.ind ?? 0) * 2.5 + (d.res ? 1.5 : 0);
+  let v = 1/(regions[d.region??p]?.length??1) + (d.city ? 2 : 0) + (d.capital ? 4 : 0) + (d.ind ?? 0) * 2.5 + (d.res ? 1.5 : 0);
   if (d.oil) v += n === 'ROM' && nationTrait('ROM', 'oil') ? 6 : 3;
   const core = ps.owner === n || ps.owner && allied(g, ps.owner, n);
   v *= core ? 1 : 0.5;
@@ -650,9 +633,9 @@ export function deploySites(g: GameState, n: string, e: Equipment): string[] {
     const own = pc === n;
     const host = hosted && !!pc && pc !== n && allied(g, pc, n) && (d.city || d.capital) && (d.port || d.capital);
     if (!own && !host) continue;
-    if (!d.city && !d.capital) continue;
+    if ((!d.city && !d.capital) || occupied(g,p)) continue;
     if (industry(d,g.provinces[p].dmg)<roles[e.cls][1]) continue;
-    if (c === 'naval') { if (d.port) out.push(p); continue; }
+    if (c === 'naval') { if (d.port&&d.coastal) out.push(p); continue; }
     if (c === 'land' && landAt(g, p)) continue;
     if (c === 'air' && airAt(g, p)) continue;
     out.push(p);

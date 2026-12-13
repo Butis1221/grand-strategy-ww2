@@ -1,3 +1,4 @@
+import {ArchivePhoto} from './EventModal';
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { t, tx, fmtDate } from '../i18n';
@@ -173,7 +174,7 @@ export function Encyclopedia() {
         {tab === 'events' && evs.map(e => (
           <div key={e.id} className="ev-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
             <span className="ev-date">{fmtDate(e.date, lang)}</span><b>{tx(e.title, lang)}</b>
-            {open === e.id && <p>{tx(e.text, lang)}</p>}
+            {open === e.id && <><ArchivePhoto event={e} lang={lang}/><p>{tx(e.text, lang)}</p></>}
           </div>
         ))}
       </div>
@@ -191,7 +192,7 @@ export function Chronicle() {
       <div className="chron">
         <div>
           <h4>{t('events', lang)}</h4>
-          {fired.slice().reverse().map(id => { const e = EVENT_BY_ID[id]; return <div key={id} className="ev-row"><span className="ev-date">{fmtDate(e.date, lang)}</span><b>{tx(e.title, lang)}</b><p className="small">{tx(e.text, lang)}</p></div>; })}
+          {fired.slice().reverse().map(id => { const e = EVENT_BY_ID[id]; return <div key={id} className="ev-row"><span className="ev-date">{fmtDate(e.date, lang)}</span><b>{tx(e.title, lang)}</b><ArchivePhoto event={e} lang={lang}/><p className="small">{tx(e.text, lang)}</p></div>; })}
         </div>
         <div>
           <h4>{t('log', lang)}</h4>

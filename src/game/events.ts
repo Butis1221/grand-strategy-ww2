@@ -1,8 +1,9 @@
+import {regions} from './hex';
 import type { GameState } from './types';
 import { EVENTS, EVENT_BY_ID, type Effect, type EventDef, type H } from '../data/events';
 import { P, isLand, isSea, distFrom } from './map';
 import {
-  addDays, addWar, ctrl, owner, atWar, faction, declareWar, removeWar, setFaction, landAt, airAt, navalAt, spawnUnit, placeUnit,
+  occupied,addDays, addWar, ctrl, owner, atWar, faction, declareWar, removeWar, setFaction, landAt, airAt, navalAt, spawnUnit, placeUnit,
   removeUnit, unitsOf, friendly, hostile, log, isAI,
 } from './state';
 import { annex, captureProvince, capitulate, type Fx, cat } from './rules';
@@ -24,7 +25,7 @@ export function helpers(g: GameState): H {
     isAI: n => isAI(g, n),
     axisCtrl: p => axis(ctrl(g, p)),
     alliesCtrl: p => allies(ctrl(g, p)),
-    axisHeld: o => Object.entries(g.provinces).filter(([, ps]) => ps.owner === o && axis(ps.ctrl)).length,
+    axisHeld: o => Object.entries(g.provinces).filter(([p, ps]) => P[p].region===p && ps.owner === o && axis(ps.ctrl)).length,
   };
 }
 
@@ -87,14 +88,14 @@ function applyEffect(g: GameState, ef: Effect, fx: Fx[]) {
     case 'capitulate': capitulate(g, ef.n, fx); break;
     case 'annex': if (g.nations[ef.n]?.alive) annex(g, ef.n, ef.by, fx); break;
     case 'transfer':
-      for (const p of ef.provs) {
+      for (const p of ef.provs.flatMap(id=>regions[id]??[id])) {
         const ps = g.provinces[p];
         if (!ps || !isLand(p)) continue;
         if (ef.from && ps.ctrl && !ef.from.includes(ps.ctrl)) continue;
         const occupant = landAt(g, p);
         if (occupant && occupant.nation !== ef.to && !friendly(g, ef.to, occupant.nation)) {
           // displaced troops of a third party withdraw
-          const dest = P[p].adj.find(q => isLand(q) && friendly(g, occupant.nation, ctrl(g, q)) && !landAt(g, q) && !ef.provs.includes(q));
+          const dest = P[p].adj.find(q => isLand(q) && friendly(g, occupant.nation, ctrl(g, q)) && !occupied(g,q) && !ef.provs.includes(P[q].region??q));
           if (dest) { fx.push({ type: 'move', unit: occupant.id, path: [p, dest], nation: occupant.nation }); placeUnit(g, occupant, dest); }
           else { fx.push({ type: 'destroy', unit: occupant.id, prov: p }); removeUnit(g, occupant); }
         }
@@ -117,22 +118,22 @@ function applyEffect(g: GameState, ef: Effect, fx: Fx[]) {
       break;
     }
     case 'convertUnits':
-      for (const u of unitsOf(g, ef.from)) if (!ef.provs || ef.provs.includes(u.prov) || isSea(u.prov) && cat(u) === 'naval' && ef.provs.some(p => P[p].adj.includes(u.prov))) {
+      for (const u of unitsOf(g, ef.from)) if (!ef.provs || ef.provs.includes(P[u.prov].region??u.prov) || isSea(u.prov) && cat(u) === 'naval' && ef.provs.some(p => P[p].adj.includes(u.prov))) {
         u.nation = ef.to;
         if (u.general && GENERAL_BY_ID[u.general]?.nation !== ef.to) u.general = undefined;
         if (u.hero && GENERAL_BY_ID[u.hero]?.nation !== ef.to) u.hero = undefined;
       }
       break;
     case 'removeUnits':
-      for (const u of unitsOf(g, ef.n)) if (ef.provs.includes(u.prov)) { fx.push({ type: 'destroy', unit: u.id, prov: u.prov }); removeUnit(g, u); }
+      for (const u of unitsOf(g, ef.n)) if (ef.provs.includes(P[u.prov].region??u.prov)) { fx.push({ type: 'destroy', unit: u.id, prov: u.prov }); removeUnit(g, u); }
       break;
     case 'shock':
       if (isAI(g, ef.n)) for (const u of unitsOf(g, ef.n)) u.org = Math.max(0, u.org - ef.amount);
       break;
     case 'moveUnits': {
       for (const u of unitsOf(g, ef.n)) {
-        if (!ef.fromProvs.includes(u.prov) || cat(u) !== ef.cat) continue;
-        const dest = ef.to.find(p => ef.cat === 'naval' ? friendly(g, ef.n, ctrl(g, p)) || ctrl(g, p) === null && isSea(p) : !landAt(g, p) && friendly(g, ef.n, ctrl(g, p)));
+        if (!ef.fromProvs.includes(P[u.prov].region??u.prov) || cat(u) !== ef.cat) continue;
+        const dest = ef.to.filter(p=>!occupied(g,p)).find(p => ef.cat === 'naval' ? friendly(g, ef.n, ctrl(g, p)) || ctrl(g, p) === null && isSea(p) : !landAt(g, p) && friendly(g, ef.n, ctrl(g, p)));
         if (dest) {
           fx.push({ type: 'move', unit: u.id, path: [u.prov, dest], nation: u.nation });
           placeUnit(g, u, dest);
@@ -179,7 +180,7 @@ function applyEffect(g: GameState, ef: Effect, fx: Fx[]) {
         if (!placed) continue;
         const genOk = gen && GENERAL_BY_ID[gen] && (!GENERAL_BY_ID[gen].until || GENERAL_BY_ID[gen].until! > g.date) && !Object.values(g.units).some(u => u.general === gen || u.hero === gen);
         const u = spawnUnit(g, n, placed, equip, name, genOk ? gen : undefined, str ?? 100);
-        if (u) { u.moved = 99; u.acted = true; u.org = 70; fx.push({ type: 'spawn', unit: u.id, prov: placed }); }
+        if (u) { u.moved = 99; u.acted = true; u.org = 70; fx.push({ type: 'spawn', unit: u.id, prov: u.prov }); }
       }
       break;
     }
@@ -188,7 +189,7 @@ function applyEffect(g: GameState, ef: Effect, fx: Fx[]) {
 
 function findSpawnSite(g: GameState, n: string, c: 'land' | 'air' | 'naval', prefer: string[]): string | null {
   const ok = (p: string) => {
-    if (!P[p]) return false;
+    if (!P[p] || occupied(g,p)) return false;
     if (c === 'naval') return isSea(p) || friendly(g, n, ctrl(g, p)) && !!P[p].port;
     if (!isLand(p) || !friendly(g, n, ctrl(g, p))) return false;
     return c === 'land' ? !landAt(g, p) : !airAt(g, p);

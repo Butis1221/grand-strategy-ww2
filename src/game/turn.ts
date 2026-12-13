@@ -3,7 +3,7 @@ import { P, LAND, isLand } from './map';
 import { GENERAL_BY_ID } from '../data/generals';
 import { NATIONS } from '../data/nations';
 import {
-  addDays, unitsOf, isWinter, inWinterZone, friendly, ctrl, log, removeUnit, rebuildIdx, faction, SAVE_VERSION,
+  addDays, unitsOf, isWinter, inWinterZone, friendly, ctrl, log, removeUnit, migrateHexes, rebuildIdx, faction, SAVE_VERSION,
 } from './state';
 import { runAI } from './ai';
 import { processEvents } from './events';
@@ -119,7 +119,7 @@ export function loadGame(slot = 'auto'): GameState | null {
     if (!s) return null;
     const g = JSON.parse(s) as GameState;
     if (g.version !== SAVE_VERSION) return null;
-    rebuildIdx(g);
+    migrateHexes(g);
     return g;
   } catch { return null; }
 }

@@ -1,3 +1,4 @@
+import './check-hex';
 import './check-command';
 import './check-atlas';
 import './check-audio';

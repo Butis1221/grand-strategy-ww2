@@ -259,3 +259,11 @@ h1, h2, h3, h4 { font-family: var(--head); font-weight: 600; letter-spacing: 0.0
 .listen:hover {background:#584528}
 .trait summary {cursor:pointer}
 .trait[open] {padding:6px;max-width:260px}
+
+.archive-photo { margin: 8px 0 10px; }
+.archive-photo img { width:100%; height:clamp(160px,36vh,320px); object-fit:contain; display:block; background:#231f17; border:3px double #928066; filter:sepia(.14); }
+.archive-photo.pact-photo img { object-fit:cover; object-position:50% 0%; }
+.archive-photo figcaption {display:flex; justify-content:space-between; gap:8px; align-items:center; padding:6px 0; font:italic 12px/1.45 var(--serif); border-bottom:1px solid currentColor;}
+.archive-photo a,.photo-source {color:inherit; text-underline-offset:3px; white-space:nowrap}
+.photo-source {font-size:11px;color:var(--brass)}
+.leader .portrait {flex-shrink:0;}

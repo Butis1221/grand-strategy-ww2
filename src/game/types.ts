@@ -20,6 +20,7 @@ export type UnitClass =
 export type Category = 'land' | 'air' | 'naval';
 
 export interface ProvinceDef {
+  region?: string;
   id: ProvinceId;
   name: string;
   modern?: string;

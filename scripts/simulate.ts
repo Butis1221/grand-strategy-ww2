@@ -19,6 +19,11 @@ for (let i = 0; i < turns && !g.gameOver; i++) {
   const ai = Date.now() - t;
   const shown = startNewTurn(g, fx);
   for (const id of [...g.pendingEvents]) resolveChoice(g, id, true, fx);
+  const occupied = new Set<string>();
+  for(const u of Object.values(g.units)){
+    if(occupied.has(u.prov))throw Error('Overlapping units at '+u.prov+' turn '+g.turn);
+    occupied.add(u.prov);
+  }
   fired.push(...shown.map(s => `${g.date} ${s}`));
   if (g.turn % 13 === 0 || i === turns - 1) {
     const count = (n: string) => LAND.filter(p => ctrl(g, p) === n).length;

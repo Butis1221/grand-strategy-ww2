@@ -1,3 +1,4 @@
+import {hexMap} from './hex';
 import type { MapData, ProvinceDef } from './types';
 
 export let MAP: MapData = { meta: { name: '', width: 1, height: 1, kmPerPx: 1, sources: [] }, provinces: [], neutral: [], edges: [] };
@@ -6,6 +7,7 @@ export let LAND: string[] = [];
 export let SEA: string[] = [];
 
 export function setMap(data: MapData) {
+  data=hexMap(data);
   MAP = data;
   for (const k of Object.keys(P)) delete P[k];
   for (const p of data.provinces) P[p.id] = p;

@@ -6,7 +6,7 @@ import {Atlas} from './Atlas';
 import { UnitSprite } from './units';
 import { oceanTexture, paperTexture, hatchTexture, vignetteTexture, terrainGlyphs, glowTexture } from './textures';
 import type { Fx, MoveOpt } from '../game/rules';
-import { cat } from '../game/rules';
+import { cat,encirclement } from '../game/rules';
 import { motor, volley } from '../audio/families';
 import { landAt, isWinter, inWinterZone, atWar, ctrl } from '../game/state';
 import { audio } from '../audio/audio';
@@ -42,6 +42,9 @@ export class MapView {
     terrain: new Container(), paper: null as TilingSprite | null, borders: new Graphics(), nationBorders: new Graphics(), highlight: new Graphics(),
     hover: new Graphics(), select: new Graphics(), cities: new Container(), labels: new Container(), seaLabels: new Container(), units: new Container(), fx: new Container(),
   };
+  private routes:Map<string,MoveOpt>|null=null;
+  private guide=new Graphics();
+  private costs=new Container();
   private bounds:{g:Graphics;l:number;r:number;t:number;b:number}[]=[];
   private provG = new Map<string, Graphics>();
   private seaG = new Map<string, Graphics>();
@@ -99,6 +102,8 @@ export class MapView {
       const u=this.g?.units[id];
       if(u)s.draw(u,true);
     } });
+    this.costs.eventMode=this.guide.eventMode='none';
+    this.world.addChild(this.costs,this.guide);
     this.setupInput();
     this.vignette = new Sprite(vignetteTexture());
     this.vignette.eventMode = 'none';
@@ -143,15 +148,23 @@ export class MapView {
       this.seaG.set(id, g);
       L.sea.addChild(g);
       for (const poly of p.poly) L.seaLines.poly(poly[0]).stroke({ color: 0x9cc7e8, width: 1.2, alpha: 0.13 });
+      if(p.region!==p.id)continue;
       const t = new Text({ text: p.name.toUpperCase(), style: { fontFamily: 'Roboto Slab, serif', fontStyle: 'italic', fontSize: 15, fill: 0xbfdcf2, letterSpacing: 3 } });
       t.alpha = 0.38; t.anchor.set(0.5); t.position.set(p.x, p.y); t.resolution = 2;
       L.seaLabels.addChild(t);
     }
 
-    // The atlas already contains the coastal ramp. Keep ink along sea edges only.
-    for(const id of SEA)for(const poly of P[id].poly){
-      L.coast.poly(poly[0]).stroke({color:0x092335,width:1.35,alpha:.39});
+    for(const id of SEA) {
+      const p=P[id];
+      const ring=p.poly[0][0];
+      for(const n of p.adj){
+        const q=P[n];
+        if(q.kind!=='land')continue;
+        const i=(Math.round(Math.atan2(q.y-p.y,q.x-p.x)*3/Math.PI)+6)%6;
+        L.coast.moveTo(ring[i*2],ring[i*2+1]).lineTo(ring[(i*2+2)%12],ring[(i*2+3)%12]);
+      }
     }
+    L.coast.stroke({color:0x092335,width:2,alpha:.8});
     // coastal glow: strokes drawn under the land fill, only the outer half stays visible
     for (const poly of MAP.neutral) { L.neutral.poly(poly[0]).fill({ color: 0x8c8a7c }); L.neutral.poly(poly[0]).stroke({ color: 0x0d1d2b, width: 1.5, alpha: 0.7 }); }
 
@@ -199,7 +212,7 @@ export class MapView {
         if (!pointInRing(x, y, ring) || Math.hypot(x - p.x, y - p.y) < (p.city || p.capital ? 42 : 26)) continue;
         if(p.poly.some(poly=>poly.slice(1).some(h=>pointInRing(x,y,h))))continue;
         if(placedMarks.some(q=>(x-q.x)**2+(y-q.y)**2<38**2))continue;
-        if(LAND.some(id=>(x-P[id].x)**2+(y-P[id].y)**2<38**2))continue;
+        if(p.city||p.capital||placed>0)continue;
         placedMarks.push({x,y});
         const s = new Sprite(tex);
         this.marks.push([s,kind,kind==='P'?21:34+rnd()*9]);
@@ -239,7 +252,7 @@ export class MapView {
       const prov=hit?.prov??id;
       this.cb.onHover(prov, e.global.x, e.global.y,hit?.id);
     });
-    g.on('pointerout', () => { this.L.hover.clear(); this.cb.onHover(null, 0, 0); });
+    g.on('pointerout', () => { this.L.hover.clear(); this.guide.clear(); this.cb.onHover(null, 0, 0); });
   }
 
   // ------------------------------------------------------------------ input & camera
@@ -254,7 +267,7 @@ export class MapView {
       const u=this.g?.units[s.unitId];
       const badge=u?.general||u?.hero;
       const d=Math.min(
-        (dx/Math.max(19,scale*(s.cat==='naval'?39:30)))**2+(dy/Math.max(19,scale*32))**2,
+        (dx/Math.min(31*this.zoom,Math.max(19,scale*(s.cat==='naval'?39:30))))**2+(dy/Math.min(31*this.zoom,Math.max(19,scale*32)))**2,
         badge ? (dx/(scale*21))**2+((dy+scale*28)/(scale*17))**2 : Infinity,
       );
       if(d<=1 && d<best && this.g?.units[s.unitId]){ best=d;unit=this.g.units[s.unitId]; }
@@ -380,9 +393,9 @@ export class MapView {
     }
     this.L.labels.visible=this.L.labels.alpha>.01;
     this.L.terrain.alpha = z < 0.35 ? 0.5 : 1;
-    const us = Math.max(0.75, Math.min(2.4, 1.03 / Math.pow(z, 0.42)));
+    const us = .79;
     const full = z >= 0.75;
-    for (const s of this.unitSprites.values()) { s.visible=this.visible(s.x,s.y); if(s.visible){s.scale.set(us); s.setDetail(full);s.motion(this.selectPulse);} }
+    for (const s of this.unitSprites.values()) { s.visible=this.visible(s.x,s.y); if(s.visible){s.scale.set(s.cat==="naval"?.73:us); s.setDetail(full);s.motion(this.selectPulse);} }
     for (const c of this.cityNodes) {c.visible=this.visible(c.x,c.y); c.scale.set(us*.9);}
     this.layoutLabels(us*.9);
     // selection pulse
@@ -560,6 +573,7 @@ export class MapView {
     type Kind = 'capital' | 'city' | 'industry' | 'port';
     for (const id of LAND) {
       const p = P[id];
+      if(p.region!==id)continue;
       const big = p.city || p.capital;
       const ind = (p.ind ?? 0) >= 3;
       if(!big&&!ind){
@@ -624,7 +638,8 @@ export class MapView {
 
   syncUnits(g: GameState) {
     const alive = new Set<number>();
-    const placed:UnitSprite[]=[];
+
+    this.labelZoom=-1;
     const units=Object.values(g.units);
     const enemies = new Map<string, typeof units>();
     for (const nation of new Set(units.map(u=>u.nation))) {
@@ -637,14 +652,8 @@ export class MapView {
       if (!s) { s = new UnitSprite(u, this.art); this.unitSprites.set(u.id, s); this.L.units.addChild(s); }
       else s.draw(u);
       const pos = this.unitPos(g, u.id);
-      const close=placed.filter(other=>Math.abs(pos.x-other.x)<46&&Math.abs(pos.y-other.y)<43);
-      if(close.length){
-        const dx=pos.x>=close[0].x?1:-1;
-        pos.x+=dx*Math.min(19,10+close.length*3);
-        pos.y+=pos.y>=close[0].y?10:-10;
-      }
       s.position.set(pos.x,pos.y);
-      placed.push(s);
+      s.setPressure(encirclement(g,u).penalty);
       let nearest=Infinity,dx=1;
       for(const enemy of enemies.get(u.nation)??[]){
         const p=P[enemy.prov];
@@ -666,22 +675,7 @@ export class MapView {
     const prov = provOverride ?? u?.prov;
     const p = P[prov!];
     if (!u || !p) return { x: p?.x ?? 0, y: p?.y ?? 0 };
-    const c = cat(u);
-    if (p.kind === 'sea') {
-      const ships = Object.values(g.units).filter(x => x.prov === prov).map(x => x.id).sort((a, b) => a - b);
-      const i = ships.indexOf(id);
-      return { x: p.x + ((i % 3) - 1) * 46, y: p.y + Math.floor(i / 3) * 24 };
-    }
-    if (c === 'air') return { x: p.x + 44, y: p.y + 4 };
-    if (c === 'naval') {
-      const z = p.adj.find(a => P[a].kind === 'sea');
-      const zp = z ? P[z] : p;
-      const dx = zp.x - p.x, dy = zp.y - p.y, d = Math.hypot(dx, dy) || 1;
-      const ships = Object.values(g.units).filter(x => x.prov === prov && cat(x) === 'naval').map(x => x.id).sort((a, b) => a - b);
-      const i = ships.indexOf(id);
-      return { x: p.x + (dx / d) * 30 + i * 6, y: p.y + (dy / d) * 30 + i * 7 };
-    }
-    return { x: p.x, y: p.y + 18 };
+    return {x:p.x,y:p.y+4};
   }
 
   setSelectedUnit(id: number | null) {
@@ -697,10 +691,18 @@ export class MapView {
     for (const poly of P[prov].poly) s.poly(poly[0]).stroke({ color: 0xffe27a, width: 3.5, alpha: 1 });
   }
   showMoves(moves: Map<string, MoveOpt> | null, targets: string[], deploy: string[] = []) {
+    this.routes=moves;
+    this.costs.visible=true;
+    this.guide.clear();
+    this.costs.removeChildren().forEach(c=>c.destroy());
     const h = this.L.highlight;
     h.clear();
     if (moves) for (const o of moves.values()) {
       const col = o.mode === 'march' ? (o.capture ? 0x9df27a : 0x6fe07a) : 0x6fb6ff;
+      const p=P[o.prov];
+      const cost=new Text({text:String(o.path.length-1),style:{fontFamily:'Oswald',fontWeight:'600',fontSize:15,fill:0xfff6cb,stroke:{color:0x14281f,width:3}}});
+      cost.resolution=2; cost.anchor.set(.5);cost.position.set(p.x,p.y+19);
+      this.costs.addChild(cost);
       const strong = o.mode === 'march';
       for (const poly of P[o.prov].poly) h.poly(poly[0]).fill({ color: col, alpha: strong ? (o.capture ? 0.38 : 0.26) : 0.1 }).stroke({ color: col, width: strong ? 1.6 : 1.1, alpha: strong ? 0.9 : 0.55 });
     }
@@ -708,6 +710,20 @@ export class MapView {
     for (const d of deploy) for (const poly of P[d].poly) h.poly(poly[0]).fill({ color: 0xffd84a, alpha: 0.3 }).stroke({ color: 0xffd84a, width: 1.8, alpha: 1 });
   }
   private drawHover(id: string) {
+    const route=this.routes?.get(id);
+    const line=this.guide.clear();
+    if(route){
+      const coords=route.path.flatMap(key=>[P[key].x,P[key].y]);
+      line.poly(coords,false).stroke({width:6,color:0x1f241d,alpha:.9,cap:'round'});
+      line.poly(coords,false).stroke({width:3,color:0xffe797,cap:'round'});
+      for(let i=1;i<route.path.length;i++){
+        const a=P[route.path[i-1]],b=P[route.path[i]];
+        const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+        const dx=(b.x-a.x)/68,dy=(b.y-a.y)/68;
+        line.poly([x+9*dx,y+9*dy,x-5*dx-6*dy,y-5*dy+6*dx,x-5*dx+6*dy,y-5*dy-6*dx]).fill(0xffea9b).stroke({width:1.4,color:0x302314});
+        line.circle(b.x,b.y,5).fill(0xffea9b).stroke({width:2,color:0x302314});
+      }
+    }
     const h = this.L.hover;
     h.clear();
     for (const poly of P[id].poly) h.poly(poly[0]).stroke({ color: 0xffffff, width: 2, alpha: 0.65 });
@@ -731,6 +747,10 @@ export class MapView {
   /** Animate effects. Consecutive moves run in parallel; `quick` resolves everything instantly. */
   async play(fx: Fx[], g: GameState, quick = false) {
     this.g = g;
+    this.guide.clear();
+    this.costs.visible=false;
+    this.L.highlight.clear();
+    this.routes=null;
     // Consecutive unseen nations mutate the same campaign state. Reconcile their
     // sprites once, immediately before the next visible replay or turn sync.
     if (quick) {
@@ -785,7 +805,7 @@ export class MapView {
           s.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
           moving.forEach(h=>h.follow(this.soundAt(s),s.cat==='air'?k:undefined));
         });
-        moving.forEach(h=>h.stop());
+        s.tilt(0); moving.forEach(h=>h.stop());
         break;
       }
       case 'capture': {
@@ -805,16 +825,22 @@ export class MapView {
         if (!from || !to) return;
         this.noteBattle(g,f.to);
         const show = this.visible(to.x, to.y) || this.visible(from.x, from.y);
-        if (!show || this.speed >= 4) { this.refreshUnit(g, f.att); this.refreshUnit(g, f.def); return; }
+        if (!show || this.speed >= 4 && (g.units[f.att]?.nation??this.unitSprites.get(f.att)?.nation)!==g.player) { this.refreshUnit(g, f.att); this.refreshUnit(g, f.def); return; }
         const as = this.unitSprites.get(f.att);
         const a = as ? { x: as.x, y: as.y } : { x: from.x, y: from.y };
         const tgt = this.unitSprites.get(f.def);
         const b = tgt ? { x: tgt.x, y: tgt.y } : { x: to.x, y: to.y };
         as?.face(b.x-a.x);
         tgt?.face(a.x-b.x);
+        const actor=g.units[f.att];
+        const playerAction=(actor?.nation??as?.nation)===g.player;
+        const foot=['inf','para','mtn'].includes(actor?.cls??as?.unitClass??'');
+        const duration=(ms:number)=>playerAction?Math.max(ms*.8,this.dur(ms)):this.dur(ms);
+        if(as)await this.tween(duration(260),k=>as.attackPose(k,!!foot));
         if(f.kind==='land'||f.kind==='ranged'||f.kind==='naval')this.firing(as,a,b,f.kind==='land');
         if (f.kind === 'air' || f.kind === 'bomb') {
           const aircraft=g.units[f.att];
+          if(as)as.showAircraft(false);
           const flight=audio.play(aircraft?motor(aircraft):'fighter',this.soundAt(a));
           if(aircraft?.equip.startsWith('ju87'))audio.play('siren',this.soundAt(a));
           audio.play(f.kind==='bomb'?'bomb':'dive',this.soundAt(b));
@@ -829,30 +855,32 @@ export class MapView {
             plane.scale.set((b.x<a.x?-1:1)*74/plane.texture.width,74/plane.texture.width);
           }
           this.L.fx.addChild(plane);
-          await this.tween(this.dur(420), k => { plane.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),k*.5); });
+          await this.tween(duration(420), k => { plane.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),k*.5); });
           if(plane instanceof Sprite)plane.scale.x*=-1;
           else plane.rotation+=Math.PI;
           if (f.intercept) { this.sheet('flak',b.x,b.y-20,48); audio.play('flak',this.soundAt(b)); audio.play('strafe',this.soundAt(plane)); this.burst(b.x, b.y - 20, 0xffd060, 6, 10); }
           if(f.kind==='bomb'){
             const bomb=new Graphics().ellipse(0,0,2.7,6).fill(0x302f26).stroke({color:0xffda8d,width:1});
             this.L.fx.addChild(bomb);
-            await this.tween(this.dur(195),k=>bomb.position.set(b.x,b.y-40*(1-k*k)),()=>bomb.destroy());
+            await this.tween(duration(195),k=>bomb.position.set(b.x,b.y-40*(1-k*k)),()=>bomb.destroy());
             if(!this.sheet('bomb',b.x,b.y,88))this.explosion(b.x,b.y,1.1);
             for(const dir of [-1,1])void this.tween(dir<0?108:215,()=>{},()=>this.explosion(b.x+dir*22,b.y+dir*7,.72));
           }
           audio.play(f.kind==='bomb'?'large':'strafe',this.soundAt(b));
           if(f.kind==='bomb')for(const delay of [108,215])audio.play('impact',{...this.soundAt(b),delay});
           if(f.kind==='air')this.explosion(b.x, b.y, 1.1);
-          await this.tween(this.dur(300), k => { plane.position.set(b.x + (a.x - b.x) * k, b.y + (a.y - b.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),.5+k*.5); plane.alpha = 1 - k * 0.6; }, () => plane.destroy());
+          await this.tween(duration(300), k => { plane.position.set(b.x + (a.x - b.x) * k, b.y + (a.y - b.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),.5+k*.5); plane.alpha = 1 - k * 0.6; }, () => plane.destroy());
           flight.stop();
+          if(as)as.showAircraft(true);
         } else if (f.kind === 'ranged' || f.kind === 'naval') {
           const shot=g.units[f.att]?volley(g.units[f.att]):f.kind==='naval'?'cannon':'artillery';
           audio.play(shot,this.soundAt(a));
           if(f.kind==='ranged')audio.play('whistle',this.soundAt(b));
           this.burst(a.x, a.y, 0xffe08a, 5, 6);
+          if(as)void this.tween(duration(340),k=>as.attackPose(1+k,false));
           const shell = new Graphics(); shell.circle(0, 0, 3).fill({ color: 0xfff2b0 });
           this.L.fx.addChild(shell);
-          await this.tween(this.dur(380), k => { shell.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 50); }, () => shell.destroy());
+          await this.tween(duration(380), k => { shell.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 50); }, () => shell.destroy());
           audio.play(shot==='torpedo'?'underwater':f.kind==='naval'?'splash':'impact',this.soundAt(b));
           if(f.kind==='naval')this.splash(b.x+12,b.y);
           this.explosion(b.x, b.y, 1.2);
@@ -860,11 +888,12 @@ export class MapView {
           audio.play(volley(g.units[f.att]),this.soundAt(a));
           const armour=/tank|^td$/.test(g.units[f.def]?.cls??'');
           audio.play(armour?(f.dmgDef>20?'penetrate':f.dmgDef<5?'ricochet':'clang'):'small',{...this.soundAt(b),delay:85});
-          if (as) await this.tween(this.dur(140), k => { const e = Math.sin(k * Math.PI) * 0.35; as.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e); });
+          if(as)await this.tween(duration(350),k=>as.attackPose(1+k,!!foot));
           this.burst(a.x + (b.x - a.x) * 0.3, a.y + (b.y - a.y) * 0.3, 0xffe08a, 6, 8);
           this.explosion(b.x, b.y, 0.9);
           if (f.dmgAtt > 0) this.explosion(a.x, a.y, 0.5);
         }
+        if(as)await this.tween(duration(210),k=>as.attackPose(2+k,!!foot),()=>as.rest());
         this.floatText(b.x, b.y - 18, `-${f.dmgDef}`, 0xff5a4a);
         if (f.dmgAtt > 0) this.floatText(a.x, a.y - 18, `-${f.dmgAtt}`, 0xffb04a);
         this.shake(f.killedDef ? 7 : 3);
@@ -977,7 +1006,7 @@ export class MapView {
       this.L.fx.addChild(fire);
       void this.tween(135,k=>{fire.alpha=1-k},()=>fire.destroy());
     }
-    if(sprite)void this.tween(175,k=>{if(!sprite.destroyed)sprite.recoil(6*Math.sin(k*Math.PI))});
+
     if(tracers)for(let i=0;i<3;i++){
       const line=new Graphics().moveTo(0,0).lineTo((b.x-x)*.23,(b.y-y)*.23).stroke({color:0xffdf80,width:1.7});
       this.L.fx.addChild(line);

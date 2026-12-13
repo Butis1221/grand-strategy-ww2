@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useStore } from '../store';
 import { EVENT_BY_ID, type EventDef } from '../data/events';
 import { t, tx, fmtDate } from '../i18n';
@@ -24,6 +24,19 @@ function Illustration({ kind }: { kind: EventDef['kind'] }) {
   return <svg className="ev-art" viewBox="0 0 320 150">{sky}{art[kind] ?? art.chronicle}</svg>;
 }
 
+export function ArchivePhoto({event:e,lang}:{event:EventDef;lang:'vi'|'en'}){
+  const [failed,setFailed]=useState(false);
+  if(!hasArt('events',e.id)||failed)return <Illustration kind={e.kind}/>;
+  const opening=e.id==='pact';
+  return <figure className={'archive-photo'+(opening?' pact-photo':'')}>
+    <img loading="lazy" onError={()=>setFailed(true)} src={artUrl('events',e.id)} alt={opening?t('kremlin',lang):t('archive',lang)}/>
+    <figcaption>
+      <span>{opening?t('kremlin',lang):t('archive',lang)}</span>
+      <a target="_blank" rel="noreferrer" href={import.meta.env.BASE_URL+'art/archive.html#events/'+e.id}>{t('sourcePhoto',lang)} ↗</a>
+    </figcaption>
+  </figure>;
+}
+
 export function EventModal() {
   const { events, g, settings, answerEvent, dismissEvent, view } = useStore();
   const lang = settings.lang;
@@ -44,7 +57,7 @@ export function EventModal() {
           <b>{lang === 'vi' ? 'THỜI SỰ CHIẾN TRANH' : 'THE WAR GAZETTE'}</b>
           <span>{tx(KIND[e.kind], lang)}</span>
         </div>
-        {hasArt('events', e.id) ? <img className="ev-art" src={artUrl('events', e.id)} alt="" /> : <Illustration kind={e.kind} />}
+        <ArchivePhoto key={e.id} event={e} lang={lang}/>
         <h2 className="np-title">{tx(e.title, lang)}</h2>
         <p className="np-text">{tx(e.text, lang)}</p>
         <div className="np-actions">
