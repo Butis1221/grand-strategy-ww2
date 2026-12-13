@@ -12,7 +12,7 @@ type Entry = {
 export type Position = { x?: number; y?: number; zoom?: number };
 type Options = Position & { variant?: number; gain?: number; delay?: number; isolated?: boolean };
 export type Handle = { stop(): void; follow(p: Position, progress?: number): void; volume(g: number): void };
-type Voice = Handle & { id: string; priority: number; level: number };
+type Voice = Handle & { steal(): void; id: string; priority: number; level: number };
 const clamp = (n: number) => Math.min(1, Math.max(-1, n));
 const base = import.meta.env.BASE_URL + 'audio/';
 const glide = (p: AudioParam, v: number, t: number, tau = 0.035) => p.setTargetAtTime(v, t, tau);
@@ -31,6 +31,7 @@ export class Mixer {
   readonly buses: Record<Bus, GainNode>;
   private ducks: GainNode[];
   private sends: GainNode[];
+  readonly output: WaveShaperNode;
   private opus = !!document.createElement('audio').canPlayType('audio/ogg; codecs=opus');
   constructor(
     private c: AudioContext,
@@ -41,7 +42,7 @@ export class Mixer {
     master.ratio.value = 16;
     master.attack.value = 0.002;
     master.release.value = 0.22;
-    const limit = c.createWaveShaper();
+    const limit = (this.output = c.createWaveShaper());
     limit.curve = Float32Array.from({ length: 4097 }, (_, i) => 0.88 * Math.tanh(i / 2048 - 1));
     master.connect(limit).connect(c.destination);
     this.buses = { music: c.createGain(), sfx: c.createGain(), ui: c.createGain(), ambience: c.createGain() };
@@ -92,10 +93,41 @@ export class Mixer {
     }
     return request;
   }
+  private warm(id: string, seen: Set<string>) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const entry = this.bank[id];
+    entry?.files.forEach((file) => void this.load(file).catch(() => {}));
+    entry?.layers.forEach((layer) => this.warm(layer.id, seen));
+  }
   async preload() {
     await this.ready;
-    for (const id of ['click', 'select', 'gunfire', 'tank', 'explosion', 'artillery', 'march', 'fighter', 'turn', 'rip']) {
-      this.bank[id]?.files.forEach((file) => void this.load(file).catch(() => {}));
+    const seen = new Set<string>();
+    for (const id of [
+      'click',
+      'select',
+      'gunfire',
+      'tank',
+      'explosion',
+      'artillery',
+      'march',
+      'fighter',
+      'turn',
+      'rip',
+      'tracks',
+      'medium',
+      'heavy',
+      'diesel',
+      'light',
+      'truck',
+      'marine',
+      'halftrack',
+      'jet',
+      'twin',
+      'radial',
+      'bomber',
+    ]) {
+      this.warm(id, seen);
     }
   }
   private duck() {
@@ -107,6 +139,20 @@ export class Mixer {
     }
   }
   play(id: string, opts: Options = {}): Handle {
+    const pending: Promise<unknown>[] = [];
+    const starts: ((when: number) => void)[] = [];
+    const root = this.prepare(id, opts, pending, starts);
+    // Queue the entire tree before awaiting any decoding. A cold layer cannot
+    // move its own attack relative to the common Web Audio start time.
+    void this.ready.then(async () => {
+      await Promise.allSettled(pending);
+      const when = this.c.currentTime + 0.006;
+      for (const start of starts) start(when);
+    });
+    return root;
+  }
+
+  private prepare(id: string, opts: Options, pending: Promise<unknown>[], starts: ((when: number) => void)[]): Handle {
     const c = this.c;
     let stopped = false,
       source: AudioBufferSourceNode | undefined,
@@ -123,6 +169,13 @@ export class Mixer {
       id,
       priority: 0,
       level: 0,
+      steal: () => {
+        if (stopped) return;
+        stopped = true;
+        this.voices.delete(voice);
+        source?.stop();
+        amp?.disconnect();
+      },
       stop: () => {
         if (stopped) return;
         stopped = true;
@@ -153,8 +206,8 @@ export class Mixer {
         voice.follow(pos, progress);
       },
     };
-    void this.ready
-      .then(async () => {
+    const queue = () => {
+      try {
         if (stopped) return;
         const e = this.bank[id];
         if (!e) throw Error(id);
@@ -167,47 +220,66 @@ export class Mixer {
         if (!opts.isolated)
           for (const l of e.layers)
             children.push(
-              this.play(l.id, { ...opts, variant: undefined, gain: volume * l.gain, delay: (opts.delay ?? 0) + l.ms }),
+              this.prepare(
+                l.id,
+                { ...opts, variant: undefined, gain: volume * l.gain, delay: (opts.delay ?? 0) + l.ms },
+                pending,
+                starts,
+              ),
             );
-        const buffer = await this.load(e.files[i]);
-        if (stopped) return;
-        voice.priority = e.bus === 'ambience' ? 5 : e.priority;
-        const same = [...this.voices].filter((v) => v.id === id);
-        const pool = same.length >= e.voices ? same : this.voices.size >= 28 ? [...this.voices] : [];
-        if (pool.length) {
-          const victim = pool.sort((a, b) => a.priority - b.priority || a.level - b.level)[0];
-          if (victim.priority > e.priority) return;
-          victim.stop();
-        }
-        this.voices.add(voice);
-        source = c.createBufferSource();
-        source.buffer = buffer;
-        source.loop = e.loop;
-        rate = e.pitch[0] + Math.random() * (e.pitch[1] - e.pitch[0]);
-        source.playbackRate.value = rate;
-        strength = e.gain * 10 ** ((Math.random() * 3 - 1.5) / 20);
-        filter = c.createBiquadFilter();
-        filter.Q.value = -4;
-        pan = c.createStereoPanner();
-        amp = c.createGain();
-        amp.gain.value = e.loop ? 0 : (strength * volume) / (1 + Math.hypot(pos.x ?? 0, pos.y ?? 0) ** 2);
-        source.connect(filter).connect(pan).connect(amp).connect(this.buses[e.bus]);
-        if (e.bus === 'sfx' && !e.loop) amp.connect(this.sends[Math.hypot(pos.x ?? 0, pos.y ?? 0) > 0.8 ? 1 : 0]);
-        const distance = Math.hypot(pos.x ?? 0, pos.y ?? 0) * 0.72 + Math.max(0, 1 - (pos.zoom ?? 1));
-        pan.pan.value = clamp(pos.x ?? 0);
-        filter.frequency.value = 18000 / (1 + 3 * distance * distance);
-        voice.follow(pos, progress);
-        source.onended = () => {
-          this.voices.delete(voice);
-          amp.disconnect();
-        };
-        if (['large', 'explosion', 'event', 'victory', 'defeat', 'capitulate', 'capture', 'cannon'].includes(id))
-          this.duck();
-        source.start(c.currentTime + (opts.delay ?? 0) / 1000);
-      })
-      .catch(() => {
+        const request = this.load(e.files[i]);
+        let buffer: AudioBuffer | undefined;
+        pending.push(
+          request.then((decoded) => {
+            buffer = decoded;
+          }),
+        );
+        starts.push((when) => {
+          if (!buffer) {
+            if (!stopped) this.fallback(id);
+            return;
+          }
+          if (stopped) return;
+          voice.priority = e.bus === 'ambience' ? 5 : e.priority;
+          const same = [...this.voices].filter((v) => v.id === id);
+          const pool = same.length >= e.voices ? same : this.voices.size >= 28 ? [...this.voices] : [];
+          if (pool.length) {
+            const victim = pool.sort((a, b) => a.priority - b.priority || a.level - b.level)[0];
+            if (victim.priority > voice.priority) return;
+            victim.steal();
+          }
+          this.voices.add(voice);
+          source = c.createBufferSource();
+          source.buffer = buffer;
+          source.loop = e.loop;
+          rate = e.pitch[0] + Math.random() * (e.pitch[1] - e.pitch[0]);
+          source.playbackRate.value = rate;
+          strength = e.gain * 10 ** ((Math.random() * 3 - 1.5) / 20);
+          filter = c.createBiquadFilter();
+          filter.Q.value = -4;
+          pan = c.createStereoPanner();
+          amp = c.createGain();
+          amp.gain.value = e.loop ? 0 : (strength * volume) / (1 + Math.hypot(pos.x ?? 0, pos.y ?? 0) ** 2);
+          source.connect(filter).connect(pan).connect(amp).connect(this.buses[e.bus]);
+          if (e.bus === 'sfx' && !e.loop) amp.connect(this.sends[Math.hypot(pos.x ?? 0, pos.y ?? 0) > 0.8 ? 1 : 0]);
+          const distance = Math.hypot(pos.x ?? 0, pos.y ?? 0) * 0.72 + Math.max(0, 1 - (pos.zoom ?? 1));
+          pan.pan.value = clamp(pos.x ?? 0);
+          filter.frequency.value = 18000 / (1 + 3 * distance * distance);
+          voice.follow(pos, progress);
+          source.onended = () => {
+            this.voices.delete(voice);
+            amp.disconnect();
+          };
+          if (['large', 'explosion', 'event', 'victory', 'defeat', 'capitulate', 'capture', 'cannon'].includes(id))
+            this.duck();
+          source.start(when + (opts.delay ?? 0) / 1000);
+        });
+      } catch {
         if (!stopped) this.fallback(id);
-      });
+      }
+    };
+    if (this.bank[id]) queue();
+    else void this.ready.then(queue);
     return voice;
   }
 }

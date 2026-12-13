@@ -50,8 +50,11 @@ function scenario(i: number) {
 }
 export function Lab() {
   const lang = useStore((s) => s.settings.lang);
+  const [query, filter] = useState('');
   const [ids, set] = useState<string[]>([]);
   useEffect(() => {
+    // The browser review script must meter the live instance even across Vite hot updates.
+    if (import.meta.env.DEV) Object.assign(window, { reviewAudio: audio });
     void audio.mixer.ready.then(() => set(Object.keys(audio.mixer.bank).sort()));
     return stop;
   }, []);
@@ -73,7 +76,15 @@ export function Lab() {
         <button className="btn primary" onClick={stop}>
           ■
         </button>
-        <div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+          <input
+            type="search"
+            aria-label={t('filterAudio', lang)}
+            placeholder={t('filterAudio', lang)}
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+            style={{ padding: 8, borderRadius: 5, background: '#243339', color: '#f7eac9', border: '1px solid #796746' }}
+          />
           {tracks.map((id) => (
             <button
               className="btn"
@@ -83,53 +94,55 @@ export function Lab() {
                 void audio.score.start(id);
               }}
             >
-              ♫ {id}
+              ♫ {t(id, lang)}
             </button>
           ))}
         </div>
       </header>
-      {ids.map((id) => {
-        const e = audio.mixer.bank[id];
-        return (
-          <div
-            key={id}
-            style={{
-              display: 'grid',
-              alignItems: 'center',
-              gridTemplateColumns: '2fr 2fr 1fr 1fr 3fr',
-              padding: 6,
-              borderTop: '1px solid #485254',
-            }}
-          >
-            <b>{id}</b>
-            {t(e.bus, lang)}
-            <span>×{e.gain}</span>
-            <button
-              className="btn"
-              onClick={() => {
-                stop();
-                fire(id);
+      {ids
+        .filter((id) => id.toLowerCase().includes(query.trim().toLowerCase()))
+        .map((id) => {
+          const e = audio.mixer.bank[id];
+          return (
+            <div
+              key={id}
+              style={{
+                display: 'grid',
+                alignItems: 'center',
+                gridTemplateColumns: '2fr 2fr 1fr 1fr 3fr',
+                padding: 6,
+                borderTop: '1px solid #485254',
               }}
             >
-              ▶ {e.loop ? '↻' : ''}
-            </button>
-            <span>
-              {e.files.map((file, i) => (
-                <button
-                  className="btn"
-                  key={file}
-                  onClick={() => {
-                    stop();
-                    fire(id, 0, 0, i);
-                  }}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </span>
-          </div>
-        );
-      })}
+              <b>{id}</b>
+              {t(e.bus, lang)}
+              <span>×{e.gain}</span>
+              <button
+                className="btn"
+                onClick={() => {
+                  stop();
+                  fire(id);
+                }}
+              >
+                ▶ {e.loop ? '↻' : ''}
+              </button>
+              <span>
+                {e.files.map((file, i) => (
+                  <button
+                    className="btn"
+                    key={file}
+                    onClick={() => {
+                      stop();
+                      fire(id, 0, 0, i);
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </span>
+            </div>
+          );
+        })}
     </main>
   );
 }

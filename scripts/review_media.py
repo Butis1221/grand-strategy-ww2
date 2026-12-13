@@ -10,12 +10,52 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'?audiolab')
     page.wait_for_selector('main b')
+    page.screenshot(path='docs/screens/audio-lab.png')
     for i in range(5):
         page.locator('button').nth(i).click()
         page.wait_for_timeout(1600)
     page.locator('button').nth(5).click()
+    page.evaluate('''async()=>{
+      const audio=window.reviewAudio;
+
+      const meter=audio.mixer.c.createAnalyser();
+      meter.fftSize=4096;
+      window.peak=(node)=>{
+        const samples=new Float32Array(node.fftSize);
+        node.getFloatTimeDomainData(samples);
+        return samples.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
+      };
+      audio.mixer.output.connect(meter);
+      window.masterMeter=meter;
+    }''')
+    for i,track in enumerate(['menu','calm','base','tension','battle']):
+        page.locator('header button').nth(i+6).click()
+        page.wait_for_function('(name)=>reviewAudio.score.parts.has(name)',arg=track,timeout=15000)
+        page.evaluate('''name=>{
+          const meter=reviewAudio.mixer.c.createAnalyser();
+          reviewAudio.score.parts.get(name).gain.connect(meter);
+          window.stemMeter=meter;
+        }''',track)
+        page.wait_for_function('peak(stemMeter)>.001',timeout=4500)
+        print(track,'stem peak',page.evaluate('peak(stemMeter)'),flush=True)
+    page.locator('button').nth(5).click()
+    page.locator('input[type=search]').fill('tankHeavy')
+    assert page.locator('main b').count()==1
+    page.locator('input[type=search]').fill('')
+    page.locator('button').first.click()
+    peaks=page.evaluate('''async()=>{
+      const peaks=[];
+      for(let i=0;i<150;i++){
+        peaks.push(peak(masterMeter));
+        await new Promise(r=>setTimeout(r,16));
+      }
+      return peaks;
+    }''')
+    print('Battle sample peak',max(peaks),flush=True)
+    assert .02 < max(peaks) < .89
+    page.locator('button').nth(5).click()
     result=page.evaluate("""async()=>{
-      const {audio}=await import('/src/audio/audio.ts');
+      const audio=window.reviewAudio;
       const mixer=audio.mixer;
       await mixer.ready;
       const ids=Object.keys(mixer.bank);
@@ -41,7 +81,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('main b')
     page.locator('button').nth(0).click()
     page.evaluate("""async()=>{
-      const {audio}=await import('/src/audio/audio.ts');
+      const audio=window.reviewAudio;
       await audio.start();
       await audio.mixer.load('tank0');
       audio.play('click');

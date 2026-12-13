@@ -19,3 +19,7 @@ The local Chrome test exercised movement, all five combat kinds, a wreck and one
 ## Playback and fallback verification · 2026-12-13
 
 Use `python3 scripts/review_media.py` against the local dev server with Playwright and optional CHROME pointing to a Chromium binary. The test exercises the five lab scenarios, checks decoding, repeated variants and the voice limit, then blocks Opus, a fallback MP3 and optional map art to exercise recovery. It uses a disposable browser context. The menu track measures −19.8 LUFS integrated in the Opus file. The data check also enforces score presence and the relief budget.
+
+## Audio lab and timing · 2026-12-13
+
+The lab now solos each stem independently of campaign intensity, filters IDs and releases the previous solo promptly. The mixer schedules related layers against a single playback clock after decoding and warms movement loops. Browser tests metered all five solos, found a maximum sampled amplitude of 0.67 during the battle scenario and checked 234 decoded variants. The integrity check, simulation and build passed. A separate encoded-file scan identified overshoots on 28 effects for remastering.
