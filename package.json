@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:water": "python3 scripts/build_relief.py --water-only",
     "build:map": "python3 scripts/build_map.py",
     "check": "tsx scripts/check-data.ts",
     "sim": "tsx scripts/simulate.ts",

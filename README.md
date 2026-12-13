@@ -69,4 +69,6 @@ Add or change provinces in `data-src/provinces.txt` and run `npm run build:map` 
 
 Run `npm run dev` and visit `/?audiolab` for isolated sounds and scenarios. See [the changelog](docs/CHANGELOG.md) for the review notes and [audio credits](public/audio/CREDITS.md) for the original score and effects.
 
+For a visual refresh, run `npm run build:water` to rebuild river and lake geometry in the existing map. The relief pipeline also uses the existing province geometry. Reserve `npm run build:map` for province edits. A full rebuild of the original Voronoi map can produce different adjacency lists across environments. Review changes to the province data before accepting a full rebuild.
+
 The rivers and lakes are from [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/). Both ZIPs are checked in for offline map builds. For relief, extract [HYP_HR_SR_OB_DR](https://naturalearth.s3.amazonaws.com/10m_raster/HYP_HR_SR_OB_DR.zip) into a temporary directory alongside copies of both ne_10m ZIPs. Run `NE_DATA=/path/to/directory python3 scripts/build_relief.py` with the map packages listed above. Rasterio uses GDAL to project the 1:10m relief. Natural Earth data are [public domain](https://www.naturalearthdata.com/about/terms-of-use/).

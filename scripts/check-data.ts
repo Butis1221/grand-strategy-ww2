@@ -1,3 +1,4 @@
+import './check-atlas';
 import './check-audio';
 // Validates that every province / equipment / general referenced by the data files exists.
 import { readFileSync } from 'node:fs';

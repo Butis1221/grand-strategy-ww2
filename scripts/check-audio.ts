@@ -5,9 +5,6 @@ const bank = JSON.parse(readFileSync(root + 'manifest.json', 'utf8'));
 for (const track of ['menu', 'calm', 'base', 'tension', 'battle']) {
   for (const ext of ['ogg', 'mp3']) statSync(root + 'score-' + track + '.' + ext);
 }
-const mapBytes = readdirSync('public/relief').reduce((sum, name) => sum + statSync('public/relief/' + name).size, 0);
-if (mapBytes > 25e6) throw Error('Map download budget');
-console.log('Relief bytes', mapBytes);
 for (const [id, e] of Object.entries<any>(bank)) {
   if (e.files.length < 3 || e.files.length > 6 || e.layers.some((l: any) => !bank[l.id])) throw Error(id);
   for (const file of e.files) for (const ext of ['ogg', 'mp3']) statSync(root + file + '.' + ext);

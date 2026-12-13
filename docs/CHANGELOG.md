@@ -39,3 +39,9 @@ Run `python3 scripts/benchmark_map.py` against the production preview, with CHRO
 Asset callbacks now refresh the affected art groups. Label collision checks use a spatial grid. The renderer batches changes from consecutive instant AI replays and yields between nations when it has used the frame budget. Rules, AI decisions and nation order are unchanged.
 
 The benchmark now includes two frames after the last AI action and verifies the final sprite count. On M1 at 1280 × 760, the menu appeared in 1.25 seconds under the 25 Mbps profile. Panning averaged 60.2 fps, with 206 draws per frame and an estimated 61.4 MiB for the atlas. The speed-three turn averaged 59.7 fps with 296 draws per frame. The 844 × 390 high-DPI viewport averaged 60.1 and 59.7 fps respectively. Both turns still had a 33 ms outlier. The 100-turn simulation, integrity check and production build passed.
+
+## Reproducible visual map refresh · 2026-12-13
+
+`npm run build:water` regenerated 206 river paths and 97 lake polygons without changing the checked-in JSON on the tested Python 3.9 environment. The release check verifies all 13 named rivers, water coordinates, the overview and all 20 WebP tile dimensions including edge tiles.
+
+In isolated copies the upstream full Voronoi builder produced 20 adjacency lists different from the published map. The same 20 differed after adding the visual pipeline with GEOS 3.11.4 and 3.13.1. None of those regenerated province changes are included. The release keeps the original province, neutral and edge arrays.
