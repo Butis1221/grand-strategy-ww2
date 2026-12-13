@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "build:map": "python3 scripts/build_map.py",
     "check": "tsx scripts/check-data.ts",
-    "sim": "tsx scripts/simulate.ts"
+    "sim": "tsx scripts/simulate.ts",
+    "art:status": "python3 scripts/art_status.py"
   },
   "repository": {
     "type": "git",
