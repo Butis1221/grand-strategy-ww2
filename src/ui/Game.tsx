@@ -49,7 +49,7 @@ function TopBar() {
   if (!g) return null;
   const ns = g.nations[g.player];
   const btn = (p: NonNullable<typeof panel>, icon: string, label: string) => (
-    <button className={`tb-btn ${panel === p ? 'on' : ''}`} onClick={() => { audio.sfx('click'); set({ panel: panel === p ? null : p }); }} title={label}><span>{icon}</span><small>{label}</small></button>
+    <button className={`tb-btn ${panel === p ? 'on' : ''}`} onClick={() => { audio.sfx(p==='chronicle'?'typewriter':'click'); set({ panel: panel === p ? null : p }); }} title={label}><span>{icon}</span><small>{label}</small></button>
   );
   return (
     <div className="topbar">
@@ -189,6 +189,11 @@ function GameOver() {
   const [hidden, setHidden] = useState(false);
   useStore(s => s.v);
   const lang = settings.lang;
+  useEffect(()=>{
+    if(!g?.gameOver)return;
+    const faction=g.nations[g.player].faction, winner=g.gameOver.winner;
+    audio.sfx(winner===faction || (winner==='allies'&&faction==='comintern')?'victory':'defeat');
+  },[g?.gameOver]);
   if (!g?.gameOver || hidden) return null;
   const pf = g.nations[g.player].faction;
   const win = g.gameOver.winner === pf || (g.gameOver.winner === 'allies' && pf === 'comintern');

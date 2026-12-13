@@ -1,0 +1,1447 @@
+{
+  "light": {
+    "files": [
+      "light0",
+      "light1",
+      "light2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "medium": {
+    "files": [
+      "medium0",
+      "medium1",
+      "medium2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "heavy": {
+    "files": [
+      "heavy0",
+      "heavy1",
+      "heavy2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "diesel": {
+    "files": [
+      "diesel0",
+      "diesel1",
+      "diesel2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "truck": {
+    "files": [
+      "truck0",
+      "truck1",
+      "truck2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "halftrack": {
+    "files": [
+      "halftrack0",
+      "halftrack1",
+      "halftrack2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "motorcycle": {
+    "files": [
+      "motorcycle0",
+      "motorcycle1",
+      "motorcycle2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "fighter": {
+    "files": [
+      "fighter0",
+      "fighter1",
+      "fighter2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "radial": {
+    "files": [
+      "radial0",
+      "radial1",
+      "radial2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "twin": {
+    "files": [
+      "twin0",
+      "twin1",
+      "twin2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "bomber": {
+    "files": [
+      "bomber0",
+      "bomber1",
+      "bomber2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "jet": {
+    "files": [
+      "jet0",
+      "jet1",
+      "jet2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "marine": {
+    "files": [
+      "marine0",
+      "marine1",
+      "marine2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "tracks": {
+    "files": [
+      "tracks0",
+      "tracks1",
+      "tracks2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "march": {
+    "files": [
+      "march0",
+      "march1",
+      "march2"
+    ],
+    "bus": "sfx",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "wind": {
+    "files": [
+      "wind0",
+      "wind1",
+      "wind2"
+    ],
+    "bus": "ambience",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "sea": {
+    "files": [
+      "sea0",
+      "sea1",
+      "sea2"
+    ],
+    "bus": "ambience",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "rain": {
+    "files": [
+      "rain0",
+      "rain1",
+      "rain2"
+    ],
+    "bus": "ambience",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "countryside": {
+    "files": [
+      "countryside0",
+      "countryside1",
+      "countryside2"
+    ],
+    "bus": "ambience",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "front": {
+    "files": [
+      "front0",
+      "front1",
+      "front2"
+    ],
+    "bus": "ambience",
+    "gain": 0.27,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 2,
+    "voices": 1,
+    "loop": true,
+    "layers": []
+  },
+  "gunfire": {
+    "files": [
+      "gunfire0",
+      "gunfire1",
+      "gunfire2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "latch",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "rip": {
+    "files": [
+      "rip0",
+      "rip1",
+      "rip2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "bren": {
+    "files": [
+      "bren0",
+      "bren1",
+      "bren2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "maxim": {
+    "files": [
+      "maxim0",
+      "maxim1",
+      "maxim2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "smg": {
+    "files": [
+      "smg0",
+      "smg1",
+      "smg2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "strafe": {
+    "files": [
+      "strafe0",
+      "strafe1",
+      "strafe2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "flak": {
+    "files": [
+      "flak0",
+      "flak1",
+      "flak2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "bofors": {
+    "files": [
+      "bofors0",
+      "bofors1",
+      "bofors2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "tankLight": {
+    "files": [
+      "tankLight0",
+      "tankLight1",
+      "tankLight2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "tank": {
+    "files": [
+      "tank0",
+      "tank1",
+      "tank2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "latch",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "boom",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "tankHeavy": {
+    "files": [
+      "tankHeavy0",
+      "tankHeavy1",
+      "tankHeavy2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "latch",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "boom",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "siege": {
+    "files": [
+      "siege0",
+      "siege1",
+      "siege2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "latch",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "boom",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "artillery": {
+    "files": [
+      "artillery0",
+      "artillery1",
+      "artillery2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "howitzer": {
+    "files": [
+      "howitzer0",
+      "howitzer1",
+      "howitzer2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "cannon": {
+    "files": [
+      "cannon0",
+      "cannon1",
+      "cannon2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "boom",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "secondary",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "secondary": {
+    "files": [
+      "secondary0",
+      "secondary1",
+      "secondary2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "destroyer": {
+    "files": [
+      "destroyer0",
+      "destroyer1",
+      "destroyer2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "small": {
+    "files": [
+      "small0",
+      "small1",
+      "small2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "explosion": {
+    "files": [
+      "explosion0",
+      "explosion1",
+      "explosion2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "small",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "boom",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "large": {
+    "files": [
+      "large0",
+      "large1",
+      "large2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "boom",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "collapse",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "cookoff": {
+    "files": [
+      "cookoff0",
+      "cookoff1",
+      "cookoff2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "collapse": {
+    "files": [
+      "collapse0",
+      "collapse1",
+      "collapse2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "impact": {
+    "files": [
+      "impact0",
+      "impact1",
+      "impact2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "underwater": {
+    "files": [
+      "underwater0",
+      "underwater1",
+      "underwater2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "penetrate": {
+    "files": [
+      "penetrate0",
+      "penetrate1",
+      "penetrate2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "clang",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "flakHeavy": {
+    "files": [
+      "flakHeavy0",
+      "flakHeavy1",
+      "flakHeavy2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "boom": {
+    "files": [
+      "boom0",
+      "boom1",
+      "boom2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "whistle": {
+    "files": [
+      "whistle0",
+      "whistle1",
+      "whistle2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "bomb": {
+    "files": [
+      "bomb0",
+      "bomb1",
+      "bomb2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "siren": {
+    "files": [
+      "siren0",
+      "siren1",
+      "siren2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "katyusha": {
+    "files": [
+      "katyusha0",
+      "katyusha1",
+      "katyusha2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "nebel": {
+    "files": [
+      "nebel0",
+      "nebel1",
+      "nebel2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "ricochet": {
+    "files": [
+      "ricochet0",
+      "ricochet1",
+      "ricochet2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "torpedo": {
+    "files": [
+      "torpedo0",
+      "torpedo1",
+      "torpedo2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "dive": {
+    "files": [
+      "dive0",
+      "dive1",
+      "dive2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "click": {
+    "files": [
+      "click0",
+      "click1",
+      "click2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "select": {
+    "files": [
+      "select0",
+      "select1",
+      "select2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "paper",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "build": {
+    "files": [
+      "build0",
+      "build1",
+      "build2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "click",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "error": {
+    "files": [
+      "error0",
+      "error1",
+      "error2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "turn": {
+    "files": [
+      "turn0",
+      "turn1",
+      "turn2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "paper",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "stamp": {
+    "files": [
+      "stamp0",
+      "stamp1",
+      "stamp2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "deploy": {
+    "files": [
+      "deploy0",
+      "deploy1",
+      "deploy2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": [
+      {
+        "id": "latch",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "typewriter": {
+    "files": [
+      "typewriter0",
+      "typewriter1",
+      "typewriter2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "latch": {
+    "files": [
+      "latch0",
+      "latch1",
+      "latch2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "clang": {
+    "files": [
+      "clang0",
+      "clang1",
+      "clang2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "ping": {
+    "files": [
+      "ping0",
+      "ping1",
+      "ping2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "news": {
+    "files": [
+      "news0",
+      "news1",
+      "news2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "horn": {
+    "files": [
+      "horn0",
+      "horn1",
+      "horn2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "klaxon": {
+    "files": [
+      "klaxon0",
+      "klaxon1",
+      "klaxon2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "victory": {
+    "files": [
+      "victory0",
+      "victory1",
+      "victory2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": []
+  },
+  "defeat": {
+    "files": [
+      "defeat0",
+      "defeat1",
+      "defeat2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": []
+  },
+  "capture": {
+    "files": [
+      "capture0",
+      "capture1",
+      "capture2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": [
+      {
+        "id": "stamp",
+        "ms": 10,
+        "gain": 0.46
+      }
+    ]
+  },
+  "capitulate": {
+    "files": [
+      "capitulate0",
+      "capitulate1",
+      "capitulate2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": []
+  },
+  "fanfare": {
+    "files": [
+      "fanfare0",
+      "fanfare1",
+      "fanfare2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": []
+  },
+  "event": {
+    "files": [
+      "event0",
+      "event1",
+      "event2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 4,
+    "voices": 1,
+    "loop": false,
+    "layers": [
+      {
+        "id": "radio",
+        "ms": 10,
+        "gain": 0.46
+      },
+      {
+        "id": "news",
+        "ms": 120,
+        "gain": 0.46
+      }
+    ]
+  },
+  "paper": {
+    "files": [
+      "paper0",
+      "paper1",
+      "paper2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "radio": {
+    "files": [
+      "radio0",
+      "radio1",
+      "radio2"
+    ],
+    "bus": "ui",
+    "gain": 0.46,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 3,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  },
+  "splash": {
+    "files": [
+      "splash0",
+      "splash1",
+      "splash2"
+    ],
+    "bus": "sfx",
+    "gain": 0.59,
+    "pitch": [
+      0.96,
+      1.04
+    ],
+    "priority": 1,
+    "voices": 3,
+    "loop": false,
+    "layers": []
+  }
+}

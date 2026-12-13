@@ -1,10 +1,8 @@
 import * as Tone from 'tone';
 
-/**
- * Fully synthesised audio – no sample files, so there is nothing to license.
- * Music: a slow generative piece (strings pad, low brass, snare rolls) in D minor with a
- * calmer variant for menus. SFX: rifles, machine guns, artillery, bombs, engines and fanfares.
- */
+import { Mixer, type Handle } from './mixer';
+import { Score } from './score';
+
 export type Sfx = 'click' | 'select' | 'move' | 'gunfire' | 'mg' | 'tank' | 'artillery' | 'cannon' | 'bomb' | 'explosion' | 'plane' | 'fanfare' | 'event' | 'turn' | 'build' | 'error';
 
 class Audio {
@@ -17,12 +15,43 @@ class Audio {
   sfxLevel = 0.8;
   mood: 'menu' | 'war' = 'menu';
 
+  private context = Tone.getContext().rawContext as AudioContext;
+  mixer = new Mixer(this.context,id=>{
+    const old = ['click','select','move','gunfire','mg','tank','artillery','cannon','bomb','explosion','plane','fanfare','event','turn','build','error'];
+    this.synth(old.includes(id)?id as Sfx:this.mixer.bank[id]?.loop?'move':'gunfire');
+  });
+  score = new Score(this.mixer,this.context,this.mixer.buses.music,()=>this.playMusic(this.mood));
+  private beds = new Map<string,Handle>();
+  lab = import.meta.env.DEV && location.search.includes('audiolab');
+
   async start() {
     if (this.started) return;
-    try { await Tone.start(); this.started = true; Tone.getTransport().bpm.value = 64; this.playMusic(this.mood); } catch { /* blocked */ }
+    try {
+      await Tone.start();
+      if(this.started)return;
+      this.started=true;
+      Tone.getTransport().bpm.value=64;
+      void this.mixer.preload();
+      if(!this.lab && this.musicLevel)void this.score.start(this.mood);
+    } catch { /* retry on next gesture */ }
+  }
+  play(id:string, options?:Parameters<Mixer['play']>[1]){
+    return this.mixer.play(id,options);
+  }
+  sfx(id:string){this.play(id)}
+  ambience(levels:Record<string,number>){
+    for(const [id,h] of this.beds)if(!levels[id]){h.stop();this.beds.delete(id)}
+    if(!this.started)return;
+    for(const [id,gain] of Object.entries(levels))if(gain){
+      const h=this.beds.get(id);
+      if(h)h.volume(gain);
+      else this.beds.set(id,this.play(id,{gain}));
+    }
   }
 
-  setLevels(music: number, sfx: number) {
+  setLevels(music: number, sfx: number, ambience:number, ui:number) {
+    this.mixer.levels({music,sfx,ambience,ui});
+    if(this.started&&!this.lab)void this.score.start(music?this.mood:'');
     this.musicLevel = music; this.sfxLevel = sfx;
     this.musicVol.volume.value = music <= 0.01 ? -Infinity : -30 + music * 22;
     this.sfxVol.volume.value = sfx <= 0.01 ? -Infinity : -26 + sfx * 24;
@@ -31,7 +60,10 @@ class Audio {
   setMood(m: 'menu' | 'war') {
     if (m === this.mood && this.music) return;
     this.mood = m;
-    if (this.started) this.playMusic(m);
+    this.music?.stop();
+    this.music=null;
+    if(m==='menu') this.ambience({});
+    if (this.started && this.musicLevel) void this.score.start(m);
   }
 
   private playMusic(mood: 'menu' | 'war') {
@@ -77,7 +109,7 @@ class Audio {
     this.music = { stop: () => { loop.dispose(); setTimeout(() => { pad.dispose(); brass.dispose(); snare.dispose(); timp.dispose(); reverb.dispose(); snareFilter.dispose(); }, 6000); } };
   }
 
-  sfx(kind: Sfx) {
+  private synth(kind: Sfx) {
     if (!this.started || this.sfxLevel <= 0.01) return;
     const now = Tone.now();
     if ((this.last[kind] ?? 0) > now - 0.06) return;

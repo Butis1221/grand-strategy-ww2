@@ -13,4 +13,6 @@ import { useStore } from './store';
 // handy for debugging from the browser console
 (window as unknown as { gs: typeof useStore }).gs = useStore;
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root=createRoot(document.getElementById('root')!);
+if(import.meta.env.DEV&&location.search.includes('audiolab'))void import('./audio/Lab').then(({Lab})=>root.render(<Lab/>));
+else root.render(<App/>);

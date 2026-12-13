@@ -15,10 +15,10 @@ import { P } from './game/map';
 
 export type Panel = null | 'build' | 'generals' | 'diplomacy' | 'encyclopedia' | 'chronicle' | 'settings' | 'menu';
 
-interface Settings { music: number; sfx: number; speed: number; lang: Lang; tutorial: boolean }
+interface Settings { music: number; sfx: number; ambience: number; ui: number; speed: number; lang: Lang; tutorial: boolean }
 const loadSettings = (): Settings => {
-  try { return { music: 0.6, sfx: 0.8, speed: 2, lang: 'vi', tutorial: true, ...JSON.parse(localStorage.getItem('gsww2.settings') || '{}') }; }
-  catch { return { music: 0.6, sfx: 0.8, speed: 2, lang: 'vi', tutorial: true }; }
+  try { return { music: 0.6, sfx: 0.8, ambience: 0.5, ui: 0.7, speed: 2, lang: 'vi', tutorial: true, ...JSON.parse(localStorage.getItem('gsww2.settings') || '{}') }; }
+  catch { return { music: 0.6, sfx: 0.8, ambience: 0.5, ui: 0.7, speed: 2, lang: 'vi', tutorial: true }; }
 };
 
 interface Store {
@@ -70,7 +70,7 @@ export const useStore = create<Store>((set, get) => ({
     const s = { ...get().settings, ...p };
     set({ settings: s });
     try { localStorage.setItem('gsww2.settings', JSON.stringify(s)); } catch { /* ignore */ }
-    audio.setLevels(s.music, s.sfx);
+    audio.setLevels(s.music, s.sfx, s.ambience, s.ui);
     const view = get().view;
     if (view) { view.speed = s.speed; view.setLang(s.lang); }
   },
@@ -231,7 +231,7 @@ export const useStore = create<Store>((set, get) => ({
     rebuildIdx(g);
     get().view?.syncAll(g);
     set({ busy: false, events: [...new Set([...get().events, ...shown])] });
-    if (shown.length) audio.sfx('event');
+    if (shown.length) audio.sfx('news');
     saveGame(g);
     get().bump();
   },
@@ -239,6 +239,7 @@ export const useStore = create<Store>((set, get) => ({
   answerEvent: async (id, yes) => {
     const g = get().g!;
     const fx: Fx[] = [];
+    audio.sfx('stamp');
     resolveChoice(g, id, yes, fx);
     set({ events: get().events.filter(e => e !== id) });
     await get().play(fx);

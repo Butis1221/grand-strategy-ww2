@@ -6,7 +6,8 @@ import { UnitSprite } from './units';
 import { oceanTexture, paperTexture, hatchTexture, vignetteTexture, terrainGlyphs, glowTexture } from './textures';
 import type { Fx, MoveOpt } from '../game/rules';
 import { cat } from '../game/rules';
-import { landAt } from '../game/state';
+import { motor, volley } from '../audio/families';
+import { landAt, isWinter, inWinterZone, atWar, ctrl } from '../game/state';
 import { audio } from '../audio/audio';
 import { ArtFactory, ART_ANCHOR, cityRegion } from './art';
 
@@ -238,7 +239,31 @@ export class MapView {
     if (instant) { this.cx = this.tcx; this.cy = this.tcy; this.zoom = this.tz; }
   }
 
+  private soundAt({x,y}:{x:number;y:number}) {
+    return {x:2*(x-this.cx)*this.zoom/this.app.screen.width,y:2*(y-this.cy)*this.zoom/this.app.screen.height,zoom:this.zoom};
+  }
+  private hearing=0;
+  private combatTurn=-1;
+  private battles:string[]=[];
+  private listen(g:GameState){
+    if(g.turn!==this.combatTurn){this.combatTurn=g.turn;this.battles=[]}
+    let nearest=P.berlin, dist=Infinity;
+    for(const p of MAP.provinces){
+      const d=(p.x-this.cx)**2+(p.y-this.cy)**2;
+      if(d<dist){dist=d;nearest=p}
+    }
+    const winter=isWinter(g)&&(inWinterZone(nearest.id)||nearest.lat>52);
+    const sea=nearest.coastal||nearest.kind==='sea';
+    const near=this.battles.filter(id=>this.visible(P[id].x,P[id].y)).length;
+    const capital=P[NATION_BY_ID[g.player]?.capital??''];
+    const threatened=capital?.adj.some(id=>atWar(g,g.player,ctrl(g,id)??''));
+    audio.score.mix((threatened?.55:0)+this.battles.length*.035+near*.13);
+    audio.ambience({sea:sea?.46:0,wind:winter?.82:.18,front:Math.min(1,near*.26),
+      countryside:!sea&&!near?.37:0,rain:!winter&&g.turn%7===3?.32:0});
+  }
   private tick(dt: number) {
+    this.hearing+=dt;
+    if(this.hearing>450&&this.g){this.hearing=0;this.listen(this.g)}
     const k = 1 - Math.pow(0.001, dt / 1000 * 3);
     this.zoom += (this.tz - this.zoom) * k;
     const W = MAP.meta.width, H = MAP.meta.height;
@@ -510,20 +535,27 @@ export class MapView {
         const pts = f.path.map(p => this.unitPos(g, f.unit, p));
         const show = pts.some(p => this.visible(p.x, p.y));
         const d = show ? this.dur(160 * Math.max(1, pts.length - 1)) : 0;
-        if (show && f.nation === g.player) audio.sfx('move');
+        const u=g.units[f.unit];
+        const engine=u?motor(u):'march';
+        const moving=d&&u?[audio.play(engine,this.soundAt(s))]:[];
+        if(d&&u&&/tank|^td$|mech/.test(u.cls))moving.push(audio.play('tracks',this.soundAt(s)));
+        if(d&&engine==='marine')audio.play(u?.cls==='ss'?'klaxon':'horn',this.soundAt(s));
         await this.tween(d, k => {
           const seg = Math.min(pts.length - 2, Math.floor(k * (pts.length - 1)));
           const local = k * (pts.length - 1) - seg;
           const a = pts[Math.max(0, seg)], b = pts[Math.min(pts.length - 1, seg + 1)];
           const e = ease(local);
           s.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
+          moving.forEach(h=>h.follow(this.soundAt(s),s.cat==='air'?k:undefined));
         });
+        moving.forEach(h=>h.stop());
         break;
       }
       case 'capture': {
         const p = P[f.prov];
         this.colorProv(g, f.prov, f.by);
         if (!this.visible(p.x, p.y) || this.speed >= 4) return;
+        audio.play(p.capital?'capture':p.city?'collapse':'stamp',this.soundAt(p));
         const flash = new Graphics();
         for (const poly of p.poly) flash.poly(poly[0]).fill({ color: 0xffffff });
         this.L.fx.addChild(flash);
@@ -533,6 +565,8 @@ export class MapView {
       case 'combat': {
         const from = P[f.from], to = P[f.to];
         if (!from || !to) return;
+        if(this.combatTurn!==g.turn){this.combatTurn=g.turn;this.battles=[]}
+        this.battles.push(f.to);
         const show = this.visible(to.x, to.y) || this.visible(from.x, from.y);
         if (!show || this.speed >= 4) { this.refreshUnit(g, f.att); this.refreshUnit(g, f.def); return; }
         const as = this.unitSprites.get(f.att);
@@ -540,26 +574,36 @@ export class MapView {
         const tgt = this.unitSprites.get(f.def);
         const b = tgt ? { x: tgt.x, y: tgt.y } : { x: to.x, y: to.y };
         if (f.kind === 'air' || f.kind === 'bomb') {
-          audio.sfx('plane');
+          const aircraft=g.units[f.att];
+          const flight=audio.play(aircraft?motor(aircraft):'fighter',this.soundAt(a));
+          if(aircraft?.equip.startsWith('ju87'))audio.play('siren',this.soundAt(a));
+          audio.play(f.kind==='bomb'?'bomb':'dive',this.soundAt(b));
           const plane = new Graphics();
           plane.poly([0, -9, 2, -2, 11, 1, 11, 3, 2, 2, 1, 8, 4, 10, -4, 10, -1, 8, -2, 2, -11, 3, -11, 1, -2, -2]).fill({ color: 0x1b1b1b }).stroke({ color: 0xffffff, width: 0.8, alpha: 0.6 });
           plane.rotation = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
           plane.scale.set(1.3);
           this.L.fx.addChild(plane);
-          await this.tween(this.dur(420), k => { plane.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 30); });
-          if (f.intercept) { audio.sfx('mg'); this.burst(b.x, b.y - 20, 0xffd060, 6, 10); }
-          audio.sfx(f.kind === 'bomb' ? 'bomb' : 'bomb');
+          await this.tween(this.dur(420), k => { plane.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),k*.5); });
+          if (f.intercept) { audio.play('flak',this.soundAt(b)); audio.play('strafe',this.soundAt(plane)); this.burst(b.x, b.y - 20, 0xffd060, 6, 10); }
+          audio.play(f.kind==='bomb'?'large':'strafe',this.soundAt(b));
+          if(f.kind==='bomb')for(const delay of [108,215])audio.play('impact',{...this.soundAt(b),delay});
           this.explosion(b.x, b.y, 1.1);
-          await this.tween(this.dur(300), k => { plane.position.set(b.x + (a.x - b.x) * k, b.y + (a.y - b.y) * k - Math.sin(k * Math.PI) * 30); plane.alpha = 1 - k * 0.6; }, () => plane.destroy());
+          await this.tween(this.dur(300), k => { plane.position.set(b.x + (a.x - b.x) * k, b.y + (a.y - b.y) * k - Math.sin(k * Math.PI) * 30); flight.follow(this.soundAt(plane),.5+k*.5); plane.alpha = 1 - k * 0.6; }, () => plane.destroy());
+          flight.stop();
         } else if (f.kind === 'ranged' || f.kind === 'naval') {
-          audio.sfx(f.kind === 'naval' ? 'cannon' : 'artillery');
+          const shot=g.units[f.att]?volley(g.units[f.att]):f.kind==='naval'?'cannon':'artillery';
+          audio.play(shot,this.soundAt(a));
+          if(f.kind==='ranged')audio.play('whistle',this.soundAt(b));
           this.burst(a.x, a.y, 0xffe08a, 5, 6);
           const shell = new Graphics(); shell.circle(0, 0, 3).fill({ color: 0xfff2b0 });
           this.L.fx.addChild(shell);
           await this.tween(this.dur(380), k => { shell.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 50); }, () => shell.destroy());
+          audio.play(shot==='torpedo'?'underwater':f.kind==='naval'?'splash':'impact',this.soundAt(b));
           this.explosion(b.x, b.y, 1.2);
         } else {
-          audio.sfx(Math.random() < 0.5 ? 'gunfire' : 'tank');
+          audio.play(volley(g.units[f.att]),this.soundAt(a));
+          const armour=/tank|^td$/.test(g.units[f.def]?.cls??'');
+          audio.play(armour?(f.dmgDef>20?'penetrate':f.dmgDef<5?'ricochet':'clang'):'small',{...this.soundAt(b),delay:85});
           if (as) await this.tween(this.dur(140), k => { const e = Math.sin(k * Math.PI) * 0.35; as.position.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e); });
           this.burst(a.x + (b.x - a.x) * 0.3, a.y + (b.y - a.y) * 0.3, 0xffe08a, 6, 8);
           this.explosion(b.x, b.y, 0.9);
@@ -577,7 +621,7 @@ export class MapView {
         if (!s) return;
         this.unitSprites.delete(f.unit);
         if (!this.visible(s.x, s.y) || this.speed >= 4) { s.destroy(); return; }
-        audio.sfx('explosion');
+        audio.play(s.cat==='naval'?'large':Math.random()<.35?'cookoff':'explosion',this.soundAt(s));
         this.explosion(s.x, s.y, 1.6);
         await this.tween(this.dur(300), k => { s.alpha = 1 - k; s.scale.set(s.scale.x * (1 - k * 0.04)); s.rotation = k * 0.4; }, () => s.destroy());
         break;
@@ -591,10 +635,11 @@ export class MapView {
         const pos = this.unitPos(g, u.id);
         s.position.set(pos.x, pos.y);
         if (!this.visible(pos.x, pos.y) || this.speed >= 4) return;
+        audio.play(u.cls==='ss'?'ping':s.cat==='naval'?'horn':'deploy',this.soundAt(pos));
         await this.tween(this.dur(220), k => { s.alpha = k; });
         break;
       }
-      case 'capitulate': audio.sfx('fanfare'); break;
+      case 'capitulate': audio.sfx('capitulate'); break;
       case 'sync': this.syncAll(g); break;
     }
   }
