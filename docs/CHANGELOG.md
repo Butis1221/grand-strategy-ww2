@@ -23,3 +23,7 @@ Use `python3 scripts/review_media.py` against the local dev server with Playwrig
 ## Audio lab and timing · 2026-12-13
 
 The lab now solos each stem independently of campaign intensity, filters IDs and releases the previous solo promptly. The mixer schedules related layers against a single playback clock after decoding and warms movement loops. Browser tests metered all five solos, found a maximum sampled amplitude of 0.67 during the battle scenario and checked 234 decoded variants. The integrity check, simulation and build passed. A separate encoded-file scan identified overshoots on 28 effects for remastering.
+
+## Encoded loudness · 2026-12-13
+
+All 234 mono variants were mastered by category with a decoded true-peak check. Run `python3 scripts/render_audio.py /path/to/wav-masters remaster` to re-encode effects without changing the score. The scan of 478 files including both codecs found a highest peak of −1.1 dBTP. The ten music encodings measured −20.5 through −19.8 LUFS integrated. The browser scenarios, fallback checks, simulation and production build passed.

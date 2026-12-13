@@ -1,5 +1,5 @@
 """Original sound design and score. Run from repo root with numpy, scipy and ffmpeg."""
-import json, subprocess, sys, wave
+import json, re, subprocess, sys, wave
 from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
@@ -35,11 +35,35 @@ def render(name, x, music=False):
     with wave.open(str(path),'wb') as w:
         w.setparams((x.ndim,2,R,0,'NONE',''))
         w.writeframes((x*(24000/np.max(abs(x)))).astype('<i2').tobytes())
+    encode(path,music)
+
+def measure(path):
+    # Pad only the analysis signal so sub-400 ms clicks have a complete EBU block.
+    report=subprocess.run(['ffmpeg','-nostats','-hide_banner','-i',str(path),
+        '-af','apad=pad_dur=0.4,ebur128=peak=true','-f','null','-'],
+        check=True,capture_output=True,text=True).stderr.split('Summary:')[-1]
+    return tuple(float(re.search(key+r':\s+([-0-9.inf]+)',report)[1]) for key in ('I','Peak'))
+
+def encode(path,music=False):
+    name=path.stem
+    if not music:
+        family=name[:-1]
+        target=-22 if family in beds else -20 if family in ui else -18 if family in loops else -17
+        loudness,peak=measure(path)
+        trim=min(target-loudness,-2.6-peak)
     for ext, codec, rate in [('ogg','libopus',112 if music else 64),('mp3','libmp3lame',160 if music else 64)]:
-        cmd=['ffmpeg','-loglevel','error','-y','-i',str(path)]
-        if music:
-            cmd+=['-af','loudnorm=I=-20:TP=-2:LRA=10','-ar','48000']
-        subprocess.run(cmd+['-c:a',codec,'-b:a',str(rate)+'k',str(out/(name+'.'+ext))], check=True)
+        dest=out/(name+'.'+ext)
+        gain=0 if music else trim
+        for _ in range(5):
+            filters='loudnorm=I=-20:TP=-2:LRA=10,' if music else ''
+            filters+=f'volume={gain:.2f}dB'
+            subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(path),
+                '-af',filters,'-ar','48000','-c:a',codec,'-b:a',str(rate)+'k',str(dest)],check=True)
+            # Lossy coding can raise intersample peaks. Always retry from the WAV.
+            _,decoded_peak=measure(dest)
+            if decoded_peak<=-1.1:break
+            gain-=decoded_peak+1.5
+        else:raise ValueError(f'Peak ceiling exceeded in {dest}')
 
 motors=dict(light=82,medium=62,heavy=44,diesel=34,truck=54,halftrack=47,motorcycle=106,
             fighter=97,radial=75,twin=64,bomber=43,jet=216,marine=29)
@@ -215,4 +239,11 @@ def score(track):
 if __name__=='__main__' and 'music' in sys.argv:
     for track in ['menu','calm','base','tension','battle']:
         score(track)
+    credits()
+
+if __name__=='__main__' and 'remaster' in sys.argv:
+    from concurrent.futures import ThreadPoolExecutor
+    files=json.loads((out/'manifest.json').read_text())
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(encode,[masters/(f+'.wav') for entry in files.values() for f in entry['files']]))
     credits()
